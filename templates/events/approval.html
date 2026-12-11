@@ -1,0 +1,135 @@
+{% extends "dashboard_base.html" %}
+{% block title %}Event Approval Management — CEMS{% endblock %}
+{% block page_title %}Event Approval Management{% endblock %}
+{% block page_subtitle %}Inspect submitted event proposals before approving or rejecting{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+  <div class="btn-group" role="group">
+    {% for s in ['Pending', 'Approved', 'Rejected', 'Draft', 'all'] %}
+      <a href="{{ url_for('admin.approvals', status=s) }}"
+         class="btn btn-sm {% if status_filter == s %}btn-cems-navy{% else %}btn-outline-secondary{% endif %}">
+        {{ 'All' if s == 'all' else s }}
+      </a>
+    {% endfor %}
+  </div>
+</div>
+
+<div class="row g-4">
+  <!-- Submitted Events List -->
+  <div class="col-lg-5">
+    <div class="cems-card overflow-hidden">
+      <div class="p-3 bg-light border-bottom fw-semibold small text-uppercase text-muted">
+        Events Queue ({{ events|length }})
+      </div>
+      <div class="list-group list-group-flush">
+        {% for ev in events %}
+          <a href="{{ url_for('admin.approvals', status=status_filter, inspect=ev.id) }}"
+             class="list-group-item list-group-item-action p-3 {% if inspect_event and inspect_event.id == ev.id %}active{% endif %}">
+            <div class="d-flex justify-content-between align-items-start mb-1">
+              <strong class="me-2">{{ ev.title }}</strong>
+              {% if ev.approval_status == 'Approved' %}
+                <span class="badge bg-success">Approved</span>
+              {% elif ev.approval_status == 'Pending' %}
+                <span class="badge bg-warning text-dark">Pending</span>
+              {% elif ev.approval_status == 'Rejected' %}
+                <span class="badge bg-danger">Rejected</span>
+              {% else %}
+                <span class="badge bg-secondary">{{ ev.approval_status }}</span>
+              {% endif %}
+            </div>
+            <div class="small {% if inspect_event and inspect_event.id == ev.id %}text-light{% else %}text-muted{% endif %}">
+              <i class="bi bi-calendar3 me-1"></i>{{ ev.event_date.strftime('%d %b %Y') }} &bull; {{ ev.organizer.user.full_name }}
+            </div>
+          </a>
+        {% else %}
+          <div class="p-4 text-center text-muted small">
+            No events found in this filter.
+          </div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+
+  <!-- Detailed Inspection Panel -->
+  <div class="col-lg-7">
+    {% if inspect_event %}
+      <div class="cems-card p-4">
+        <img src="{{ poster_url(inspect_event.poster_image) }}"
+             alt="{{ inspect_event.title }}"
+             class="rounded-3 mb-3 w-100" style="max-height: 240px; object-fit: cover;">
+
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+          <span class="badge bg-{{ inspect_event.category.color_badge }}">{{ inspect_event.category.name }}</span>
+          <span class="badge bg-light text-dark border">Status: {{ inspect_event.approval_status }}</span>
+        </div>
+
+        <h3 class="h4 fw-bold mb-2">{{ inspect_event.title }}</h3>
+        <p class="text-secondary small mb-4" style="white-space: pre-line;">{{ inspect_event.description }}</p>
+
+        <div class="row g-3 bg-light p-3 rounded-3 border mb-4 small">
+          <div class="col-sm-6">
+            <span class="text-muted d-block">Organizer</span>
+            <strong>{{ inspect_event.organizer.user.full_name }}</strong>
+            <div class="text-muted">{{ inspect_event.organizer.club_or_society or inspect_event.organizer.department }}</div>
+          </div>
+          <div class="col-sm-6">
+            <span class="text-muted d-block">Venue</span>
+            <strong>{{ inspect_event.venue.name if inspect_event.venue else 'TBA' }}</strong>
+            {% if inspect_event.venue %}
+              <div class="text-muted">Capacity: {{ inspect_event.venue.capacity }} ({{ inspect_event.venue.availability_status }})</div>
+            {% endif %}
+          </div>
+          <div class="col-sm-6">
+            <span class="text-muted d-block">Date &amp; Time</span>
+            <strong>{{ inspect_event.event_date.strftime('%d %b %Y') }}</strong>
+            <div class="text-muted">{{ inspect_event.start_time.strftime('%I:%M %p') }} – {{ inspect_event.end_time.strftime('%I:%M %p') }}</div>
+          </div>
+          <div class="col-sm-6">
+            <span class="text-muted d-block">Participants &amp; Deadline</span>
+            <strong>Max {{ inspect_event.max_participants }} students</strong>
+            <div class="text-muted">Deadline: {{ inspect_event.registration_deadline.strftime('%d %b %Y %I:%M %p') }}</div>
+          </div>
+        </div>
+
+        {% if inspect_event.rejection_reason %}
+          <div class="alert alert-danger small mb-4">
+            <strong>Previous Rejection Reason:</strong> {{ inspect_event.rejection_reason }}
+          </div>
+        {% endif %}
+
+        <!-- Approve / Reject Actions -->
+        <div class="row g-3">
+          <div class="col-md-5">
+            <form method="POST" action="{{ url_for('admin.review_event', event_id=inspect_event.id) }}"
+                  data-confirm="Approve and publish '{{ inspect_event.title }}' to students?">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <input type="hidden" name="decision" value="approve">
+              <button type="submit" class="btn btn-success w-100 py-2 fw-semibold">
+                <i class="bi bi-check-circle me-1"></i> Approve Event
+              </button>
+            </form>
+          </div>
+          <div class="col-md-7">
+            <form method="POST" action="{{ url_for('admin.review_event', event_id=inspect_event.id) }}">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <input type="hidden" name="decision" value="reject">
+              <div class="input-group">
+                <input type="text" class="form-control" name="rejection_reason" placeholder="Provide rejection reason..." required>
+                <button type="submit" class="btn btn-danger fw-semibold">
+                  <i class="bi bi-x-circle me-1"></i> Reject
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      </div>
+    {% else %}
+      <div class="cems-card p-5 text-center text-muted">
+        <i class="bi bi-check2-all fs-1 d-block mb-2 text-success"></i>
+        Select an event from the queue to inspect its complete details.
+      </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

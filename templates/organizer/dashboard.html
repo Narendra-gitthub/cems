@@ -1,0 +1,202 @@
+{% extends "dashboard_base.html" %}
+{% block title %}Organizer Dashboard — CEMS{% endblock %}
+{% block page_title %}Event Organizer Dashboard{% endblock %}
+{% block page_subtitle %}{{ organizer.club_or_society or organizer.department }} &bull; {{ organizer.designation }}{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+  <div class="d-flex gap-2 flex-wrap">
+    <a href="{{ url_for('organizer.create_event') }}" class="btn btn-cems-primary">
+      <i class="bi bi-plus-circle me-1"></i> Create New Event
+    </a>
+    <a href="{{ url_for('organizer.venue_bookings') }}" class="btn btn-outline-primary">
+      <i class="bi bi-building-add me-1"></i> Request Venue Booking
+    </a>
+  </div>
+</div>
+
+<!-- KPI Cards -->
+<div class="row g-3 mb-4">
+  <div class="col-sm-6 col-xl-3">
+    <div class="cems-kpi-card d-flex align-items-center justify-content-between">
+      <div>
+        <div class="small text-muted fw-medium">Total Events Created</div>
+        <div class="fs-3 fw-bold">{{ stats.total_events }}</div>
+      </div>
+      <div class="cems-kpi-icon bg-primary bg-opacity-10 text-primary"><i class="bi bi-calendar2-week"></i></div>
+    </div>
+  </div>
+  <div class="col-sm-6 col-xl-3">
+    <div class="cems-kpi-card d-flex align-items-center justify-content-between">
+      <div>
+        <div class="small text-muted fw-medium">Approved Events</div>
+        <div class="fs-3 fw-bold text-success">{{ stats.approved }}</div>
+      </div>
+      <div class="cems-kpi-icon bg-success bg-opacity-10 text-success"><i class="bi bi-check-circle"></i></div>
+    </div>
+  </div>
+  <div class="col-sm-6 col-xl-3">
+    <div class="cems-kpi-card d-flex align-items-center justify-content-between">
+      <div>
+        <div class="small text-muted fw-medium">Pending Approval</div>
+        <div class="fs-3 fw-bold text-warning">{{ stats.pending }}</div>
+      </div>
+      <div class="cems-kpi-icon bg-warning bg-opacity-10 text-warning"><i class="bi bi-hourglass-split"></i></div>
+    </div>
+  </div>
+  <div class="col-sm-6 col-xl-3">
+    <div class="cems-kpi-card d-flex align-items-center justify-content-between">
+      <div>
+        <div class="small text-muted fw-medium">Total Registrations</div>
+        <div class="fs-3 fw-bold text-info">{{ stats.total_registrations }}</div>
+      </div>
+      <div class="cems-kpi-icon bg-info bg-opacity-10 text-info"><i class="bi bi-people"></i></div>
+    </div>
+  </div>
+</div>
+
+<!-- My Events Table -->
+<div class="cems-card p-4 mb-4">
+  <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-3">
+    <h5 class="fw-bold mb-0">My Events</h5>
+    <div class="d-flex flex-wrap gap-2">
+      <div class="btn-group">
+        {% for s in ['all', 'Approved', 'Pending', 'Draft', 'Rejected'] %}
+          <a href="{{ url_for('organizer.dashboard', status=s) }}"
+             class="btn btn-sm {% if status_filter == s %}btn-cems-navy{% else %}btn-outline-secondary{% endif %}">
+            {{ 'All' if s == 'all' else s }}
+          </a>
+        {% endfor %}
+      </div>
+      <input type="text" class="form-control form-control-sm" style="width: 210px;" placeholder="Search my events..." data-table-search="#organizerEventsTable">
+    </div>
+  </div>
+
+  <div class="table-responsive">
+    <table id="organizerEventsTable" class="table cems-table table-hover mb-0">
+      <thead>
+        <tr>
+          <th>Event</th>
+          <th>Date &amp; Venue</th>
+          <th>Approval Status</th>
+          <th>Registrations</th>
+          <th class="text-end">Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for ev in events %}
+          <tr>
+            <td>
+              <a href="{{ url_for('main.event_detail', event_id=ev.id) }}" class="fw-semibold text-dark">{{ ev.title }}</a>
+              <div class="small text-muted">{{ ev.category.name }}</div>
+              {% if ev.approval_status == 'Rejected' and ev.rejection_reason %}
+                <div class="small text-danger mt-1"><i class="bi bi-exclamation-circle me-1"></i>{{ ev.rejection_reason }}</div>
+              {% endif %}
+            </td>
+            <td class="small">
+              <div>{{ ev.event_date.strftime('%d %b %Y') }} ({{ ev.start_time.strftime('%I:%M %p') }})</div>
+              <div class="text-muted">{{ ev.venue.name if ev.venue else 'Venue TBA' }}</div>
+            </td>
+            <td>
+              {% if ev.approval_status == 'Approved' %}
+                <span class="badge bg-success">Approved</span>
+              {% elif ev.approval_status == 'Pending' %}
+                <span class="badge bg-warning text-dark">Pending</span>
+              {% elif ev.approval_status == 'Rejected' %}
+                <span class="badge bg-danger">Rejected</span>
+              {% else %}
+                <span class="badge bg-secondary">Draft</span>
+              {% endif %}
+            </td>
+            <td class="small">
+              <span class="fw-semibold">{{ ev.registered_count }}</span> / {{ ev.max_participants }}
+            </td>
+            <td class="text-end">
+              <div class="d-inline-flex flex-wrap gap-1 justify-content-end">
+                <a href="{{ url_for('organizer.edit_event', event_id=ev.id) }}" class="btn btn-outline-primary btn-sm" title="Edit">
+                  <i class="bi bi-pencil"></i>
+                </a>
+                {% if ev.approval_status in ('Draft', 'Rejected') %}
+                  <form method="POST" action="{{ url_for('organizer.submit_event', event_id=ev.id) }}">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <button type="submit" class="btn btn-success btn-sm" title="Submit for Approval">Submit</button>
+                  </form>
+                {% endif %}
+                <a href="{{ url_for('organizer.registrations', event_id=ev.id) }}" class="btn btn-outline-secondary btn-sm" title="Registered Students">
+                  <i class="bi bi-people"></i>
+                </a>
+                {% if ev.approval_status == 'Approved' %}
+                  <a href="{{ url_for('organizer.attendance', event_id=ev.id) }}" class="btn btn-outline-info btn-sm" title="Attendance">
+                    <i class="bi bi-clipboard-check"></i>
+                  </a>
+                {% endif %}
+                {% if ev.is_deletable %}
+                  <form method="POST" action="{{ url_for('organizer.delete_event', event_id=ev.id) }}"
+                        data-confirm="Delete event '{{ ev.title }}'? This action cannot be undone.">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <button type="submit" class="btn btn-outline-danger btn-sm" title="Delete"><i class="bi bi-trash"></i></button>
+                  </form>
+                {% endif %}
+              </div>
+            </td>
+          </tr>
+        {% else %}
+          <tr>
+            <td colspan="5" class="text-center text-muted py-4">No events found. Click "Create New Event" to get started.</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- Recent Venue Bookings & Notifications -->
+<div class="row g-4">
+  <div class="col-lg-6">
+    <div class="cems-card p-4 h-100">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <h5 class="fw-bold mb-0">Recent Venue Booking Requests</h5>
+        <a href="{{ url_for('organizer.venue_bookings') }}" class="small text-primary fw-semibold">Manage</a>
+      </div>
+      <div class="list-group list-group-flush">
+        {% for b in bookings %}
+          <div class="list-group-item px-0 py-2">
+            <div class="d-flex justify-content-between align-items-center">
+              <strong class="small">{{ b.venue.name }}</strong>
+              <span class="badge {% if b.status == 'Approved' %}bg-success{% elif b.status == 'Pending' %}bg-warning text-dark{% elif b.status == 'Rejected' %}bg-danger{% else %}bg-secondary{% endif %}">
+                {{ b.status }}
+              </span>
+            </div>
+            <div class="small text-muted">{{ b.booking_date.strftime('%d %b %Y') }} &bull; {{ b.start_time.strftime('%I:%M %p') }} - {{ b.end_time.strftime('%I:%M %p') }}</div>
+            <div class="small text-secondary">{{ b.purpose }}</div>
+          </div>
+        {% else %}
+          <p class="small text-muted mb-0">No venue booking requests submitted yet.</p>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-6">
+    <div class="cems-card p-4 h-100">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <h5 class="fw-bold mb-0">Event Notifications</h5>
+        <a href="{{ url_for('notifications.index') }}" class="small text-primary fw-semibold">View All</a>
+      </div>
+      <div class="list-group list-group-flush">
+        {% for n in notifications %}
+          <div class="list-group-item px-0 py-2">
+            <div class="d-flex justify-content-between">
+              <strong class="small">{{ n.title }}</strong>
+              {% if not n.is_read %}<span class="badge bg-primary">New</span>{% endif %}
+            </div>
+            <div class="small text-muted">{{ n.message }}</div>
+          </div>
+        {% else %}
+          <p class="small text-muted mb-0">No notifications yet.</p>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

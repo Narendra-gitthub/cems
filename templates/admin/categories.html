@@ -1,0 +1,126 @@
+{% extends "dashboard_base.html" %}
+{% block title %}Event Categories — CEMS{% endblock %}
+{% block page_title %}Event Categories Management{% endblock %}
+{% block page_subtitle %}Configure categories used by organizers and event filters{% endblock %}
+
+{% block content %}
+<div class="row g-4">
+  <div class="col-lg-8">
+    <div class="cems-card p-4">
+      <h5 class="fw-bold mb-3">Existing Categories</h5>
+      <div class="table-responsive">
+        <table class="table cems-table table-hover mb-0">
+          <thead>
+            <tr>
+              <th>Category</th>
+              <th>Description</th>
+              <th>Events</th>
+              <th>Status</th>
+              <th class="text-end">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for cat in categories %}
+              <tr>
+                <td>
+                  <span class="badge bg-{{ cat.color_badge }} px-2 py-1">{{ cat.name }}</span>
+                </td>
+                <td class="small text-muted">{{ cat.description or '—' }}</td>
+                <td class="small fw-semibold">{{ cat.events|length }}</td>
+                <td>
+                  <span class="badge {% if cat.is_active %}bg-success{% else %}bg-secondary{% endif %}">
+                    {{ 'Active' if cat.is_active else 'Inactive' }}
+                  </span>
+                </td>
+                <td class="text-end">
+                  <div class="d-inline-flex gap-1">
+                    <button type="button" class="btn btn-outline-primary btn-sm"
+                            data-bs-toggle="modal" data-bs-target="#editCatModal{{ cat.id }}">
+                      Edit
+                    </button>
+                    <form method="POST" action="{{ url_for('admin.categories') }}">
+                      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                      <input type="hidden" name="action" value="toggle">
+                      <input type="hidden" name="category_id" value="{{ cat.id }}">
+                      <button type="submit" class="btn btn-outline-secondary btn-sm">
+                        {{ 'Disable' if cat.is_active else 'Enable' }}
+                      </button>
+                    </form>
+                  </div>
+                </td>
+              </tr>
+
+              <!-- Edit Modal -->
+              <div class="modal fade" id="editCatModal{{ cat.id }}" tabindex="-1">
+                <div class="modal-dialog">
+                  <form method="POST" action="{{ url_for('admin.categories') }}" class="modal-content">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <input type="hidden" name="action" value="edit">
+                    <input type="hidden" name="category_id" value="{{ cat.id }}">
+                    <div class="modal-header">
+                      <h5 class="modal-title">Edit Category</h5>
+                      <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                    </div>
+                    <div class="modal-body">
+                      <div class="mb-3">
+                        <label class="form-label small fw-semibold">Name *</label>
+                        <input type="text" class="form-control" name="name" value="{{ cat.name }}" required>
+                      </div>
+                      <div class="mb-3">
+                        <label class="form-label small fw-semibold">Description</label>
+                        <input type="text" class="form-control" name="description" value="{{ cat.description or '' }}">
+                      </div>
+                      <div class="mb-3">
+                        <label class="form-label small fw-semibold">Badge Color</label>
+                        <select class="form-select" name="color_badge">
+                          {% for c in ['primary', 'info', 'success', 'warning', 'danger', 'secondary', 'dark'] %}
+                            <option value="{{ c }}" {% if cat.color_badge == c %}selected{% endif %}>{{ c|title }}</option>
+                          {% endfor %}
+                        </select>
+                      </div>
+                    </div>
+                    <div class="modal-footer">
+                      <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Close</button>
+                      <button type="submit" class="btn btn-cems-primary btn-sm">Save Changes</button>
+                    </div>
+                  </form>
+                </div>
+              </div>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-4">
+    <div class="cems-card p-4">
+      <h5 class="fw-bold mb-3"><i class="bi bi-tag-fill me-2 text-primary"></i>Add Event Category</h5>
+      <form method="POST" action="{{ url_for('admin.categories') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="action" value="create">
+        <div class="mb-3">
+          <label class="form-label small fw-semibold">Category Name *</label>
+          <input type="text" class="form-control" name="name" placeholder="e.g. Innovation & Startups" required>
+        </div>
+        <div class="mb-3">
+          <label class="form-label small fw-semibold">Description</label>
+          <textarea class="form-control" name="description" rows="2" placeholder="Brief summary of events in this category..."></textarea>
+        </div>
+        <div class="mb-3">
+          <label class="form-label small fw-semibold">Badge Color</label>
+          <select class="form-select" name="color_badge">
+            <option value="primary">Primary (Blue)</option>
+            <option value="info">Info (Cyan)</option>
+            <option value="success">Success (Green)</option>
+            <option value="warning">Warning (Amber)</option>
+            <option value="secondary">Secondary (Slate)</option>
+            <option value="dark">Dark (Navy)</option>
+          </select>
+        </div>
+        <button type="submit" class="btn btn-cems-primary w-100">Create Category</button>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}

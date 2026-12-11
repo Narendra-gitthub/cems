@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 450" width="800" height="450">
+  <defs>
+    <linearGradient id="g1" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0b1d3a"/>
+      <stop offset="55%" stop-color="#153566"/>
+      <stop offset="100%" stop-color="#2563eb"/>
+    </linearGradient>
+  </defs>
+  <rect width="800" height="450" fill="url(#g1)"/>
+  <circle cx="670" cy="95" r="140" fill="#3b82f6" fill-opacity="0.16"/>
+  <circle cx="720" cy="360" r="110" fill="#60a5fa" fill-opacity="0.12"/>
+  <path d="M0 370 Q 220 310 440 360 T 800 330 L 800 450 L 0 450 Z" fill="#0f2342" fill-opacity="0.55"/>
+  <g stroke="#60a5fa" stroke-opacity="0.25" stroke-width="1.5" fill="none">
+    <rect x="520" y="70" width="180" height="180" rx="16"/>
+    <rect x="550" y="100" width="180" height="180" rx="16"/>
+    <circle cx="610" cy="160" r="36"/>
+  </g>
+  <rect x="64" y="88" width="150" height="32" rx="16" fill="#2563eb"/>
+  <text x="139" y="109" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="13" font-weight="700" fill="#ffffff" letter-spacing="1.2">TECHNICAL</text>
+  <text x="64" y="178" font-family="Segoe UI, Arial, sans-serif" font-size="38" font-weight="700" fill="#ffffff">Engineering &amp;</text>
+  <text x="64" y="226" font-family="Segoe UI, Arial, sans-serif" font-size="38" font-weight="700" fill="#93c5fd">Tech Symposium</text>
+  <text x="64" y="274" font-family="Segoe UI, Arial, sans-serif" font-size="18" fill="#cbd5e1">Hackathons • AI Research • Cloud Systems</text>
+  <line x1="64" y1="312" x2="260" y2="312" stroke="#3b82f6" stroke-width="3" stroke-linecap="round"/>
+  <text x="64" y="346" font-family="Segoe UI, Arial, sans-serif" font-size="14" font-weight="600" fill="#e2e8f0">CAMPUS EVENT MANAGEMENT SYSTEM</text>
+</svg>

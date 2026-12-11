@@ -1,0 +1,125 @@
+{% extends "dashboard_base.html" %}
+{% block title %}User Management — CEMS{% endblock %}
+{% block page_title %}User Management{% endblock %}
+{% block page_subtitle %}Activate or deactivate campus accounts and provision new users{% endblock %}
+
+{% block content %}
+<div class="row g-4">
+  <div class="col-xl-8">
+    <div class="cems-card p-4">
+      <form method="GET" action="{{ url_for('admin.users') }}" class="row g-2 mb-3">
+        <div class="col-md-5">
+          <input type="text" class="form-control form-control-sm" name="q" value="{{ search }}" placeholder="Search name or email...">
+        </div>
+        <div class="col-md-4">
+          <select class="form-select form-select-sm" name="role">
+            <option value="all" {% if role_filter == 'all' %}selected{% endif %}>All Roles</option>
+            <option value="student" {% if role_filter == 'student' %}selected{% endif %}>Students</option>
+            <option value="organizer" {% if role_filter == 'organizer' %}selected{% endif %}>Event Organizers</option>
+            <option value="admin" {% if role_filter == 'admin' %}selected{% endif %}>Administrators</option>
+            <option value="venue_coordinator" {% if role_filter == 'venue_coordinator' %}selected{% endif %}>Venue Coordinators</option>
+          </select>
+        </div>
+        <div class="col-md-3">
+          <button type="submit" class="btn btn-cems-primary btn-sm w-100">Filter Users</button>
+        </div>
+      </form>
+
+      <div class="table-responsive">
+        <table class="table cems-table table-hover mb-0">
+          <thead>
+            <tr>
+              <th>User</th>
+              <th>Role</th>
+              <th>Status</th>
+              <th class="text-end">Action</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for u in users %}
+              <tr>
+                <td>
+                  <div class="fw-semibold">{{ u.full_name }}</div>
+                  <div class="small text-muted">{{ u.email }}</div>
+                </td>
+                <td><span class="badge bg-light text-dark border">{{ u.role_label }}</span></td>
+                <td>
+                  {% if u.is_active %}
+                    <span class="badge bg-success">Active</span>
+                  {% else %}
+                    <span class="badge bg-danger">Deactivated</span>
+                  {% endif %}
+                </td>
+                <td class="text-end">
+                  {% if u.id != current_user.id %}
+                    <form method="POST" action="{{ url_for('admin.users') }}"
+                          data-confirm="Change account status for {{ u.full_name }}?">
+                      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                      <input type="hidden" name="action" value="toggle_status">
+                      <input type="hidden" name="user_id" value="{{ u.id }}">
+                      {% if u.is_active %}
+                        <button type="submit" class="btn btn-outline-danger btn-sm">Deactivate</button>
+                      {% else %}
+                        <button type="submit" class="btn btn-outline-success btn-sm">Activate</button>
+                      {% endif %}
+                    </form>
+                  {% else %}
+                    <span class="small text-muted">Current Admin</span>
+                  {% endif %}
+                </td>
+              </tr>
+            {% else %}
+              <tr><td colspan="4" class="text-center text-muted py-4">No users found.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-xl-4">
+    <div class="cems-card p-4">
+      <h5 class="fw-bold mb-3"><i class="bi bi-person-plus me-2 text-primary"></i>Create New User</h5>
+      <form method="POST" action="{{ url_for('admin.users') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="action" value="create_user">
+
+        <div class="mb-2">
+          <label class="form-label small fw-semibold">Full Name *</label>
+          <input type="text" class="form-control form-control-sm" name="full_name" required>
+        </div>
+        <div class="mb-2">
+          <label class="form-label small fw-semibold">Email *</label>
+          <input type="email" class="form-control form-control-sm" name="email" required>
+        </div>
+        <div class="mb-2">
+          <label class="form-label small fw-semibold">Phone</label>
+          <input type="text" class="form-control form-control-sm" name="phone">
+        </div>
+        <div class="mb-2">
+          <label class="form-label small fw-semibold">Role *</label>
+          <select class="form-select form-select-sm" name="role" required>
+            <option value="student">Student</option>
+            <option value="organizer">Event Organizer</option>
+            <option value="venue_coordinator">Venue Coordinator</option>
+            <option value="admin">Administrator</option>
+          </select>
+        </div>
+        <div class="mb-2">
+          <label class="form-label small fw-semibold">Department</label>
+          <input type="text" class="form-control form-control-sm" name="department" value="Computer Science & Engineering">
+        </div>
+        <div class="mb-2">
+          <label class="form-label small fw-semibold">Enrollment / Employee ID</label>
+          <input type="text" class="form-control form-control-sm" name="identifier" placeholder="Optional auto-generated if blank">
+        </div>
+        <div class="mb-3">
+          <label class="form-label small fw-semibold">Initial Password *</label>
+          <input type="password" class="form-control form-control-sm" name="password" minlength="6" required>
+        </div>
+        <button type="submit" class="btn btn-cems-primary btn-sm w-100">Create User Account</button>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}

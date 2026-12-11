@@ -1,0 +1,154 @@
+{% extends "dashboard_base.html" %}
+{% block title %}Venue Booking — CEMS{% endblock %}
+{% block page_title %}Venue Booking Requests{% endblock %}
+{% block page_subtitle %}Inspect available campus venues and reserve time slots for your events{% endblock %}
+
+{% block content %}
+<div class="row g-4">
+  <!-- Request Venue Form -->
+  <div class="col-lg-5">
+    <div class="cems-card p-4">
+      <h5 class="fw-bold mb-3"><i class="bi bi-building-add me-2 text-primary"></i>New Venue Booking Request</h5>
+      <form method="POST" action="{{ url_for('organizer.venue_bookings') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+        <div class="mb-3">
+          <label class="form-label small fw-semibold">Select Venue *</label>
+          <select class="form-select" name="venue_id" required>
+            <option value="">-- Choose Venue --</option>
+            {% for v in venues %}
+              <option value="{{ v.id }}" {% if v.availability_status != 'Available' %}disabled{% endif %}>
+                {{ v.name }} (Cap: {{ v.capacity }} — {{ v.availability_status }})
+              </option>
+            {% endfor %}
+          </select>
+        </div>
+
+        <div class="mb-3">
+          <label class="form-label small fw-semibold">Link to Event (Optional)</label>
+          <select class="form-select" name="event_id">
+            <option value="">-- General / Unlinked Event --</option>
+            {% for ev in events %}
+              <option value="{{ ev.id }}">{{ ev.title }} ({{ ev.event_date.strftime('%d %b %Y') }})</option>
+            {% endfor %}
+          </select>
+        </div>
+
+        <div class="row g-2 mb-3">
+          <div class="col-12">
+            <label class="form-label small fw-semibold">Booking Date *</label>
+            <input type="date" class="form-control" name="booking_date" required>
+          </div>
+          <div class="col-6">
+            <label class="form-label small fw-semibold">Start Time *</label>
+            <input type="time" class="form-control" name="start_time" required>
+          </div>
+          <div class="col-6">
+            <label class="form-label small fw-semibold">End Time *</label>
+            <input type="time" class="form-control" name="end_time" required>
+          </div>
+        </div>
+
+        <div class="mb-3">
+          <label class="form-label small fw-semibold">Expected Attendees *</label>
+          <input type="number" class="form-control" name="expected_attendees" min="1" value="60" required>
+        </div>
+
+        <div class="mb-3">
+          <label class="form-label small fw-semibold">Purpose / Event Title *</label>
+          <input type="text" class="form-control" name="purpose" placeholder="e.g. Technical Workshop Session" required>
+        </div>
+
+        <button type="submit" class="btn btn-cems-primary w-100">Submit Booking Request</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Available Venues + My Booking Status -->
+  <div class="col-lg-7">
+    <div class="cems-card p-4 mb-4">
+      <h5 class="fw-bold mb-3">Campus Venues Directory</h5>
+      <div class="table-responsive">
+        <table class="table cems-table table-sm mb-0">
+          <thead>
+            <tr>
+              <th>Venue</th>
+              <th>Type</th>
+              <th>Capacity</th>
+              <th>Status</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for v in venues %}
+              <tr>
+                <td>
+                  <div class="fw-semibold">{{ v.name }}</div>
+                  <div class="small text-muted">{{ v.location }}</div>
+                </td>
+                <td class="small">{{ v.venue_type }}</td>
+                <td class="small fw-semibold">{{ v.capacity }}</td>
+                <td>
+                  <span class="badge {% if v.availability_status == 'Available' %}bg-success{% elif v.availability_status == 'Maintenance' %}bg-warning text-dark{% else %}bg-danger{% endif %}">
+                    {{ v.availability_status }}
+                  </span>
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="cems-card p-4">
+      <h5 class="fw-bold mb-3">My Booking Requests</h5>
+      <div class="table-responsive">
+        <table class="table cems-table table-hover mb-0">
+          <thead>
+            <tr>
+              <th>Venue &amp; Purpose</th>
+              <th>Schedule</th>
+              <th>Status</th>
+              <th class="text-end">Action</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for b in bookings %}
+              <tr>
+                <td>
+                  <div class="fw-semibold">{{ b.venue.name }}</div>
+                  <div class="small text-muted">{{ b.purpose }}</div>
+                  {% if b.coordinator_remarks %}
+                    <div class="small text-info mt-1"><i class="bi bi-chat-left-text me-1"></i>{{ b.coordinator_remarks }}</div>
+                  {% endif %}
+                </td>
+                <td class="small">
+                  <div>{{ b.booking_date.strftime('%d %b %Y') }}</div>
+                  <div class="text-muted">{{ b.start_time.strftime('%I:%M %p') }} - {{ b.end_time.strftime('%I:%M %p') }}</div>
+                </td>
+                <td>
+                  <span class="badge {% if b.status == 'Approved' %}bg-success{% elif b.status == 'Pending' %}bg-warning text-dark{% elif b.status == 'Rejected' %}bg-danger{% else %}bg-secondary{% endif %}">
+                    {{ b.status }}
+                  </span>
+                </td>
+                <td class="text-end">
+                  {% if b.status in ('Pending', 'Approved') %}
+                    <form method="POST" action="{{ url_for('organizer.cancel_venue_booking', booking_id=b.id) }}"
+                          data-confirm="Cancel this venue booking request?">
+                      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                      <button type="submit" class="btn btn-outline-danger btn-sm">Cancel</button>
+                    </form>
+                  {% else %}
+                    <span class="text-muted small">—</span>
+                  {% endif %}
+                </td>
+              </tr>
+            {% else %}
+              <tr><td colspan="4" class="text-center text-muted py-4">No venue bookings requested yet.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

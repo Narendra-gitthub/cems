@@ -1,0 +1,69 @@
+{% extends "dashboard_base.html" %}
+{% block title %}All Events — Admin CEMS{% endblock %}
+{% block page_title %}All Campus Events{% endblock %}
+{% block page_subtitle %}Complete directory of events across all approval statuses{% endblock %}
+
+{% block content %}
+<div class="cems-card p-4">
+  <form method="GET" action="{{ url_for('admin.all_events') }}" class="row g-2 align-items-center mb-4">
+    <div class="col-md-5">
+      <input type="text" class="form-control form-control-sm" name="q" value="{{ search }}" placeholder="Search event by title...">
+    </div>
+    <div class="col-md-3">
+      <select class="form-select form-select-sm" name="status">
+        <option value="all" {% if status_filter == 'all' %}selected{% endif %}>All Statuses</option>
+        <option value="Approved" {% if status_filter == 'Approved' %}selected{% endif %}>Approved</option>
+        <option value="Pending" {% if status_filter == 'Pending' %}selected{% endif %}>Pending</option>
+        <option value="Rejected" {% if status_filter == 'Rejected' %}selected{% endif %}>Rejected</option>
+        <option value="Draft" {% if status_filter == 'Draft' %}selected{% endif %}>Draft</option>
+      </select>
+    </div>
+    <div class="col-md-2">
+      <button type="submit" class="btn btn-cems-primary btn-sm w-100">Filter</button>
+    </div>
+    <div class="col-md-2 text-md-end">
+      <a href="{{ url_for('reports.export_events_csv') }}" class="btn btn-outline-success btn-sm w-100">Export CSV</a>
+    </div>
+  </form>
+
+  <div class="table-responsive">
+    <table class="table cems-table table-hover mb-0">
+      <thead>
+        <tr>
+          <th>Event</th>
+          <th>Category</th>
+          <th>Organizer</th>
+          <th>Date &amp; Venue</th>
+          <th>Registrations</th>
+          <th>Status</th>
+          <th class="text-end">Action</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for ev in events %}
+          <tr>
+            <td><a href="{{ url_for('main.event_detail', event_id=ev.id) }}" class="fw-semibold text-dark">{{ ev.title }}</a></td>
+            <td class="small">{{ ev.category.name }}</td>
+            <td class="small">{{ ev.organizer.user.full_name }}</td>
+            <td class="small">
+              <div>{{ ev.event_date.strftime('%d %b %Y') }}</div>
+              <div class="text-muted">{{ ev.venue.name if ev.venue else 'TBA' }}</div>
+            </td>
+            <td class="small">{{ ev.registered_count }} / {{ ev.max_participants }}</td>
+            <td>
+              <span class="badge {% if ev.approval_status == 'Approved' %}bg-success{% elif ev.approval_status == 'Pending' %}bg-warning text-dark{% elif ev.approval_status == 'Rejected' %}bg-danger{% else %}bg-secondary{% endif %}">
+                {{ ev.approval_status }}
+              </span>
+            </td>
+            <td class="text-end">
+              <a href="{{ url_for('admin.review_event', event_id=ev.id) }}" class="btn btn-outline-primary btn-sm">Review</a>
+            </td>
+          </tr>
+        {% else %}
+          <tr><td colspan="7" class="text-center text-muted py-4">No events found.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

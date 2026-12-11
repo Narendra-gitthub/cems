@@ -1,0 +1,170 @@
+{% extends "dashboard_base.html" %}
+{% block title %}Administrator Dashboard — CEMS{% endblock %}
+{% block page_title %}Administrator Control Panel{% endblock %}
+{% block page_subtitle %}Campus-wide event approvals, user governance, and analytics overview{% endblock %}
+
+{% block content %}
+<!-- KPI Grid -->
+<div class="row g-3 mb-4">
+  <div class="col-sm-6 col-xl-3">
+    <div class="cems-kpi-card d-flex align-items-center justify-content-between">
+      <div>
+        <div class="small text-muted fw-medium">Total Users</div>
+        <div class="fs-3 fw-bold">{{ stats.total_users }}</div>
+        <small class="text-muted">{{ stats.total_students }} Students &bull; {{ stats.total_organizers }} Organizers</small>
+      </div>
+      <div class="cems-kpi-icon bg-primary bg-opacity-10 text-primary"><i class="bi bi-people"></i></div>
+    </div>
+  </div>
+  <div class="col-sm-6 col-xl-3">
+    <div class="cems-kpi-card d-flex align-items-center justify-content-between">
+      <div>
+        <div class="small text-muted fw-medium">Total Events</div>
+        <div class="fs-3 fw-bold">{{ stats.total_events }}</div>
+        <small class="text-success">{{ stats.approved_events }} Approved</small>
+      </div>
+      <div class="cems-kpi-icon bg-info bg-opacity-10 text-info"><i class="bi bi-calendar-range"></i></div>
+    </div>
+  </div>
+  <div class="col-sm-6 col-xl-3">
+    <div class="cems-kpi-card d-flex align-items-center justify-content-between">
+      <div>
+        <div class="small text-muted fw-medium">Pending Approvals</div>
+        <div class="fs-3 fw-bold text-warning">{{ stats.pending_approvals }}</div>
+        <small class="text-muted">{{ stats.pending_venue_bookings }} Venue Requests</small>
+      </div>
+      <div class="cems-kpi-icon bg-warning bg-opacity-10 text-warning"><i class="bi bi-hourglass-split"></i></div>
+    </div>
+  </div>
+  <div class="col-sm-6 col-xl-3">
+    <div class="cems-kpi-card d-flex align-items-center justify-content-between">
+      <div>
+        <div class="small text-muted fw-medium">Registrations &amp; Attendance</div>
+        <div class="fs-3 fw-bold text-success">{{ stats.total_registrations }}</div>
+        <small class="text-primary">Avg Attendance: {{ stats.attendance_rate }}%</small>
+      </div>
+      <div class="cems-kpi-icon bg-success bg-opacity-10 text-success"><i class="bi bi-graph-up"></i></div>
+    </div>
+  </div>
+</div>
+
+<div class="row g-4 mb-4">
+  <!-- Pending Event Approvals -->
+  <div class="col-xl-7">
+    <div class="cems-card p-4 h-100">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <h5 class="fw-bold mb-0">Pending Event Approvals</h5>
+        <a href="{{ url_for('admin.approvals') }}" class="btn btn-cems-primary btn-sm">Review Queue</a>
+      </div>
+      <div class="table-responsive">
+        <table class="table cems-table table-hover mb-0">
+          <thead>
+            <tr>
+              <th>Event Title</th>
+              <th>Organizer</th>
+              <th>Date</th>
+              <th class="text-end">Inspect</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for ev in pending_events %}
+              <tr>
+                <td>
+                  <div class="fw-semibold">{{ ev.title }}</div>
+                  <small class="text-muted">{{ ev.category.name }} &bull; {{ ev.venue.name if ev.venue else 'TBA' }}</small>
+                </td>
+                <td class="small">{{ ev.organizer.user.full_name }}</td>
+                <td class="small">{{ ev.event_date.strftime('%d %b %Y') }}</td>
+                <td class="text-end">
+                  <a href="{{ url_for('admin.review_event', event_id=ev.id) }}" class="btn btn-outline-primary btn-sm">
+                    Inspect
+                  </a>
+                </td>
+              </tr>
+            {% else %}
+              <tr>
+                <td colspan="4" class="text-center text-muted py-4">No events awaiting approval.</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- Broadcast Campus Announcement -->
+  <div class="col-xl-5">
+    <div class="cems-card p-4 h-100">
+      <h5 class="fw-bold mb-2"><i class="bi bi-megaphone text-primary me-2"></i>Broadcast Campus Announcement</h5>
+      <p class="small text-muted mb-3">Send an official notification to students, organizers, or all active campus users.</p>
+      <form method="POST" action="{{ url_for('admin.broadcast_announcement') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div class="mb-2">
+          <label class="form-label small fw-semibold">Target Audience</label>
+          <select class="form-select form-select-sm" name="target_role">
+            <option value="all">All Active Campus Users</option>
+            <option value="student">Students Only</option>
+            <option value="organizer">Event Organizers Only</option>
+            <option value="venue_coordinator">Venue Coordinators Only</option>
+          </select>
+        </div>
+        <div class="mb-2">
+          <label class="form-label small fw-semibold">Title</label>
+          <input type="text" class="form-control form-control-sm" name="title" placeholder="e.g. Semester Event Submission Deadline" required>
+        </div>
+        <div class="mb-3">
+          <label class="form-label small fw-semibold">Message</label>
+          <textarea class="form-control form-control-sm" name="message" rows="3" placeholder="Enter official announcement..." required></textarea>
+        </div>
+        <button type="submit" class="btn btn-cems-navy btn-sm w-100">Send Announcement</button>
+      </form>
+    </div>
+  </div>
+</div>
+
+<!-- Quick Actions & Recent Events -->
+<div class="cems-card p-4">
+  <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <h5 class="fw-bold mb-0">Recent Campus Events</h5>
+    <div class="d-flex gap-2 flex-wrap">
+      <a href="{{ url_for('admin.users') }}" class="btn btn-outline-secondary btn-sm">Manage Users</a>
+      <a href="{{ url_for('admin.categories') }}" class="btn btn-outline-secondary btn-sm">Categories</a>
+      <a href="{{ url_for('reports.index') }}" class="btn btn-outline-primary btn-sm">Full Analytics</a>
+      <a href="{{ url_for('reports.export_events_csv') }}" class="btn btn-outline-success btn-sm">
+        <i class="bi bi-download me-1"></i> Event Report CSV
+      </a>
+    </div>
+  </div>
+
+  <div class="table-responsive">
+    <table class="table cems-table table-hover mb-0">
+      <thead>
+        <tr>
+          <th>Event</th>
+          <th>Category</th>
+          <th>Organizer</th>
+          <th>Date</th>
+          <th>Registrations</th>
+          <th>Status</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for ev in recent_events %}
+          <tr>
+            <td><a href="{{ url_for('main.event_detail', event_id=ev.id) }}" class="fw-semibold text-dark">{{ ev.title }}</a></td>
+            <td class="small">{{ ev.category.name }}</td>
+            <td class="small">{{ ev.organizer.user.full_name }}</td>
+            <td class="small">{{ ev.event_date.strftime('%d %b %Y') }}</td>
+            <td class="small">{{ ev.registered_count }} / {{ ev.max_participants }}</td>
+            <td>
+              <span class="badge {% if ev.approval_status == 'Approved' %}bg-success{% elif ev.approval_status == 'Pending' %}bg-warning text-dark{% elif ev.approval_status == 'Rejected' %}bg-danger{% else %}bg-secondary{% endif %}">
+                {{ ev.approval_status }}
+              </span>
+            </td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

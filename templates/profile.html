@@ -1,0 +1,115 @@
+{% extends "dashboard_base.html" %}
+{% block title %}My Profile — CEMS{% endblock %}
+{% block page_title %}User Profile &amp; Security{% endblock %}
+{% block page_subtitle %}Manage your personal information, role details, and account password{% endblock %}
+
+{% block content %}
+<div class="row g-4">
+  <div class="col-lg-7">
+    <div class="cems-card p-4">
+      <h5 class="fw-bold mb-3">Profile Information</h5>
+      <form method="POST" action="{{ url_for('main.profile') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="action" value="update_profile">
+
+        <div class="row g-3">
+          <div class="col-md-6">
+            <label class="form-label small fw-semibold">Full Name *</label>
+            <input type="text" class="form-control" name="full_name" value="{{ current_user.full_name }}" required>
+          </div>
+          <div class="col-md-6">
+            <label class="form-label small fw-semibold">Email Address</label>
+            <input type="email" class="form-control bg-light" value="{{ current_user.email }}" readonly>
+          </div>
+          <div class="col-md-6">
+            <label class="form-label small fw-semibold">Phone Number</label>
+            <input type="text" class="form-control" name="phone" value="{{ current_user.phone or '' }}">
+          </div>
+          <div class="col-md-6">
+            <label class="form-label small fw-semibold">Account Role</label>
+            <input type="text" class="form-control bg-light" value="{{ current_user.role_label }}" readonly>
+          </div>
+
+          {% if current_user.role == 'student' and current_user.student_profile %}
+            <div class="col-md-6">
+              <label class="form-label small fw-semibold">Enrollment Number</label>
+              <input type="text" class="form-control bg-light" value="{{ current_user.student_profile.enrollment_number }}" readonly>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label small fw-semibold">Department</label>
+              <input type="text" class="form-control" name="department" value="{{ current_user.student_profile.department }}">
+            </div>
+            <div class="col-md-6">
+              <label class="form-label small fw-semibold">Semester</label>
+              <input type="number" class="form-control" name="semester" min="1" max="12" value="{{ current_user.student_profile.semester }}">
+            </div>
+            <div class="col-md-6">
+              <label class="form-label small fw-semibold">Batch Year</label>
+              <input type="text" class="form-control" name="batch_year" value="{{ current_user.student_profile.batch_year or '' }}">
+            </div>
+          {% elif current_user.role == 'organizer' and current_user.organizer_profile %}
+            <div class="col-md-6">
+              <label class="form-label small fw-semibold">Department</label>
+              <input type="text" class="form-control" name="department" value="{{ current_user.organizer_profile.department }}">
+            </div>
+            <div class="col-md-6">
+              <label class="form-label small fw-semibold">Designation</label>
+              <input type="text" class="form-control" name="designation" value="{{ current_user.organizer_profile.designation }}">
+            </div>
+            <div class="col-12">
+              <label class="form-label small fw-semibold">Club / Society</label>
+              <input type="text" class="form-control" name="club_or_society" value="{{ current_user.organizer_profile.club_or_society or '' }}">
+            </div>
+          {% elif current_user.role == 'admin' and current_user.admin_profile %}
+            <div class="col-md-6">
+              <label class="form-label small fw-semibold">Employee ID</label>
+              <input type="text" class="form-control bg-light" value="{{ current_user.admin_profile.employee_id }}" readonly>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label small fw-semibold">Office Location</label>
+              <input type="text" class="form-control" name="office_location" value="{{ current_user.admin_profile.office_location }}">
+            </div>
+          {% elif current_user.role == 'venue_coordinator' and current_user.coordinator_profile %}
+            <div class="col-md-6">
+              <label class="form-label small fw-semibold">Employee ID</label>
+              <input type="text" class="form-control bg-light" value="{{ current_user.coordinator_profile.employee_id }}" readonly>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label small fw-semibold">Assigned Zone</label>
+              <input type="text" class="form-control" name="assigned_zone" value="{{ current_user.coordinator_profile.assigned_zone }}">
+            </div>
+          {% endif %}
+        </div>
+
+        <div class="text-end mt-4">
+          <button type="submit" class="btn btn-cems-primary px-4">Update Profile</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div class="col-lg-5">
+    <div class="cems-card p-4">
+      <h5 class="fw-bold mb-3"><i class="bi bi-shield-lock me-2 text-primary"></i>Change Password</h5>
+      <form method="POST" action="{{ url_for('main.profile') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="action" value="change_password">
+
+        <div class="mb-3">
+          <label class="form-label small fw-semibold">Current Password *</label>
+          <input type="password" class="form-control" name="current_password" required>
+        </div>
+        <div class="mb-3">
+          <label class="form-label small fw-semibold">New Password *</label>
+          <input type="password" class="form-control" name="new_password" minlength="6" required>
+        </div>
+        <div class="mb-4">
+          <label class="form-label small fw-semibold">Confirm New Password *</label>
+          <input type="password" class="form-control" name="confirm_password" minlength="6" required>
+        </div>
+        <button type="submit" class="btn btn-cems-navy w-100">Update Password</button>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}

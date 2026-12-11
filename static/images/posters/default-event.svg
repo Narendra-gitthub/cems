@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 450" width="800" height="450">
+  <defs>
+    <linearGradient id="g0" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0f2342"/>
+      <stop offset="60%" stop-color="#1e3a6d"/>
+      <stop offset="100%" stop-color="#2563eb"/>
+    </linearGradient>
+  </defs>
+  <rect width="800" height="450" fill="url(#g0)"/>
+  <circle cx="650" cy="140" r="140" fill="#60a5fa" fill-opacity="0.16"/>
+  <rect x="64" y="88" width="160" height="32" rx="16" fill="#2563eb"/>
+  <text x="144" y="109" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="13" font-weight="700" fill="#ffffff" letter-spacing="1.2">CAMPUS EVENT</text>
+  <text x="64" y="182" font-family="Segoe UI, Arial, sans-serif" font-size="38" font-weight="700" fill="#ffffff">University</text>
+  <text x="64" y="230" font-family="Segoe UI, Arial, sans-serif" font-size="38" font-weight="700" fill="#93c5fd">Featured Event</text>
+  <text x="64" y="278" font-family="Segoe UI, Arial, sans-serif" font-size="18" fill="#cbd5e1">Official Campus Event Management System</text>
+  <line x1="64" y1="312" x2="260" y2="312" stroke="#3b82f6" stroke-width="3" stroke-linecap="round"/>
+</svg>

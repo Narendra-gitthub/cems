@@ -1,0 +1,126 @@
+{% extends "dashboard_base.html" %}
+{% block title %}Venue Bookings & Schedule — CEMS{% endblock %}
+{% block page_title %}Venue Booking Requests &amp; Schedules{% endblock %}
+{% block page_subtitle %}Approve or reject booking requests with automated double-booking prevention{% endblock %}
+
+{% block content %}
+<div class="cems-card p-4 mb-4">
+  <form method="GET" action="{{ url_for('venue.bookings') }}" class="row g-2 align-items-center mb-3">
+    <div class="col-md-4">
+      <select class="form-select form-select-sm" name="status">
+        <option value="all" {% if status_filter == 'all' %}selected{% endif %}>All Booking Statuses</option>
+        <option value="Pending" {% if status_filter == 'Pending' %}selected{% endif %}>Pending</option>
+        <option value="Approved" {% if status_filter == 'Approved' %}selected{% endif %}>Approved</option>
+        <option value="Rejected" {% if status_filter == 'Rejected' %}selected{% endif %}>Rejected</option>
+        <option value="Cancelled" {% if status_filter == 'Cancelled' %}selected{% endif %}>Cancelled</option>
+      </select>
+    </div>
+    <div class="col-md-5">
+      <select class="form-select form-select-sm" name="venue_id">
+        <option value="">All Venues</option>
+        {% for v in venues %}
+          <option value="{{ v.id }}" {% if venue_filter == v.id %}selected{% endif %}>{{ v.name }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-md-3">
+      <button type="submit" class="btn btn-cems-primary btn-sm w-100">Apply Filter</button>
+    </div>
+  </form>
+
+  <div class="table-responsive">
+    <table class="table cems-table table-hover mb-0">
+      <thead>
+        <tr>
+          <th>Venue &amp; Purpose</th>
+          <th>Organizer</th>
+          <th>Date &amp; Time Slot</th>
+          <th>Expected</th>
+          <th>Status</th>
+          <th class="text-end">Coordinator Decision</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for b in bookings %}
+          <tr>
+            <td>
+              <div class="fw-semibold">{{ b.venue.name }}</div>
+              <div class="small text-muted">{{ b.purpose }}</div>
+              {% if b.id in conflict_ids %}
+                <span class="badge bg-danger mt-1"><i class="bi bi-exclamation-triangle me-1"></i>Time Overlap Detected</span>
+              {% endif %}
+            </td>
+            <td class="small">{{ b.organizer.user.full_name }}</td>
+            <td class="small">
+              <div class="fw-medium">{{ b.booking_date.strftime('%d %b %Y') }}</div>
+              <div class="text-muted">{{ b.start_time.strftime('%I:%M %p') }} – {{ b.end_time.strftime('%I:%M %p') }}</div>
+            </td>
+            <td class="small">{{ b.expected_attendees }} / {{ b.venue.capacity }}</td>
+            <td>
+              <span class="badge {% if b.status == 'Approved' %}bg-success{% elif b.status == 'Pending' %}bg-warning text-dark{% elif b.status == 'Rejected' %}bg-danger{% else %}bg-secondary{% endif %}">
+                {{ b.status }}
+              </span>
+              {% if b.coordinator_remarks %}
+                <div class="small text-muted mt-1">{{ b.coordinator_remarks }}</div>
+              {% endif %}
+            </td>
+            <td class="text-end">
+              {% if b.status == 'Pending' %}
+                <form method="POST" action="{{ url_for('venue.bookings') }}" class="d-inline-flex flex-column gap-1 align-items-end">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                  <input type="hidden" name="booking_id" value="{{ b.id }}">
+                  <input type="text" class="form-control form-control-sm" name="remarks" placeholder="Optional remarks..." style="max-width: 190px;">
+                  <div class="d-flex gap-1">
+                    <button type="submit" name="decision" value="approve" class="btn btn-success btn-sm"
+                            {% if b.id in conflict_ids %}title="Conflict exists — approval will be blocked"{% endif %}>
+                      Approve
+                    </button>
+                    <button type="submit" name="decision" value="reject" class="btn btn-danger btn-sm">
+                      Reject
+                    </button>
+                  </div>
+                </form>
+              {% else %}
+                <span class="small text-muted">Reviewed</span>
+              {% endif %}
+            </td>
+          </tr>
+        {% else %}
+          <tr><td colspan="6" class="text-center text-muted py-4">No booking requests match your filter.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- Master Approved Venue Booking Schedule -->
+<div class="cems-card p-4">
+  <h5 class="fw-bold mb-3"><i class="bi bi-calendar3-week me-2 text-primary"></i>Approved Campus Venue Schedule</h5>
+  <div class="table-responsive">
+    <table class="table cems-table table-sm mb-0">
+      <thead>
+        <tr>
+          <th>Date</th>
+          <th>Time Slot</th>
+          <th>Venue</th>
+          <th>Event / Purpose</th>
+          <th>Organizer</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for s in approved_schedule %}
+          <tr>
+            <td class="small fw-semibold">{{ s.booking_date.strftime('%d %b %Y') }}</td>
+            <td class="small">{{ s.start_time.strftime('%I:%M %p') }} – {{ s.end_time.strftime('%I:%M %p') }}</td>
+            <td class="small fw-semibold">{{ s.venue.name }}</td>
+            <td class="small">{{ s.purpose }}</td>
+            <td class="small text-muted">{{ s.organizer.user.full_name }}</td>
+          </tr>
+        {% else %}
+          <tr><td colspan="5" class="text-center text-muted py-3">No approved bookings scheduled yet.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

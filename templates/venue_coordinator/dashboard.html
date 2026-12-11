@@ -1,0 +1,118 @@
+{% extends "dashboard_base.html" %}
+{% block title %}Venue Coordinator Dashboard — CEMS{% endblock %}
+{% block page_title %}Venue Coordinator Dashboard{% endblock %}
+{% block page_subtitle %}Manage campus venues, review booking requests, and prevent schedule conflicts{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap gap-2 mb-4">
+  <a href="{{ url_for('venue.manage_venues') }}" class="btn btn-cems-primary">
+    <i class="bi bi-buildings me-1"></i> Manage Venues
+  </a>
+  <a href="{{ url_for('venue.bookings') }}" class="btn btn-outline-primary">
+    <i class="bi bi-calendar-check me-1"></i> Review Booking Requests
+  </a>
+</div>
+
+<div class="row g-3 mb-4">
+  <div class="col-sm-6 col-xl-3">
+    <div class="cems-kpi-card d-flex align-items-center justify-content-between">
+      <div>
+        <div class="small text-muted fw-medium">Total Venues</div>
+        <div class="fs-3 fw-bold">{{ stats.total_venues }}</div>
+      </div>
+      <div class="cems-kpi-icon bg-primary bg-opacity-10 text-primary"><i class="bi bi-buildings"></i></div>
+    </div>
+  </div>
+  <div class="col-sm-6 col-xl-3">
+    <div class="cems-kpi-card d-flex align-items-center justify-content-between">
+      <div>
+        <div class="small text-muted fw-medium">Available Venues</div>
+        <div class="fs-3 fw-bold text-success">{{ stats.available_venues }}</div>
+      </div>
+      <div class="cems-kpi-icon bg-success bg-opacity-10 text-success"><i class="bi bi-check-circle"></i></div>
+    </div>
+  </div>
+  <div class="col-sm-6 col-xl-3">
+    <div class="cems-kpi-card d-flex align-items-center justify-content-between">
+      <div>
+        <div class="small text-muted fw-medium">Pending Requests</div>
+        <div class="fs-3 fw-bold text-warning">{{ stats.pending_requests }}</div>
+      </div>
+      <div class="cems-kpi-icon bg-warning bg-opacity-10 text-warning"><i class="bi bi-hourglass-split"></i></div>
+    </div>
+  </div>
+  <div class="col-sm-6 col-xl-3">
+    <div class="cems-kpi-card d-flex align-items-center justify-content-between">
+      <div>
+        <div class="small text-muted fw-medium">Approved Upcoming</div>
+        <div class="fs-3 fw-bold text-info">{{ stats.approved_upcoming }}</div>
+      </div>
+      <div class="cems-kpi-icon bg-info bg-opacity-10 text-info"><i class="bi bi-calendar-check"></i></div>
+    </div>
+  </div>
+</div>
+
+<div class="row g-4">
+  <!-- Pending Booking Requests -->
+  <div class="col-lg-7">
+    <div class="cems-card p-4 h-100">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <h5 class="fw-bold mb-0">Pending Booking Requests</h5>
+        <a href="{{ url_for('venue.bookings', status='Pending') }}" class="small fw-semibold text-primary">Open Queue &rarr;</a>
+      </div>
+      <div class="table-responsive">
+        <table class="table cems-table table-hover mb-0">
+          <thead>
+            <tr>
+              <th>Venue</th>
+              <th>Organizer</th>
+              <th>Date &amp; Slot</th>
+              <th class="text-end">Action</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for b in pending_bookings %}
+              <tr>
+                <td>
+                  <div class="fw-semibold">{{ b.venue.name }}</div>
+                  <div class="small text-muted">{{ b.purpose }}</div>
+                </td>
+                <td class="small">{{ b.organizer.user.full_name }}</td>
+                <td class="small">
+                  <div>{{ b.booking_date.strftime('%d %b %Y') }}</div>
+                  <div class="text-muted">{{ b.start_time.strftime('%I:%M %p') }} - {{ b.end_time.strftime('%I:%M %p') }}</div>
+                </td>
+                <td class="text-end">
+                  <a href="{{ url_for('venue.bookings', status='Pending') }}" class="btn btn-outline-primary btn-sm">Review</a>
+                </td>
+              </tr>
+            {% else %}
+              <tr><td colspan="4" class="text-center text-muted py-4">No pending booking requests.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- Upcoming Approved Schedule -->
+  <div class="col-lg-5">
+    <div class="cems-card p-4 h-100">
+      <h5 class="fw-bold mb-3">Upcoming Approved Schedule</h5>
+      <div class="list-group list-group-flush">
+        {% for b in upcoming_approved %}
+          <div class="list-group-item px-0 py-2">
+            <div class="d-flex justify-content-between align-items-center">
+              <strong class="small">{{ b.venue.name }}</strong>
+              <span class="badge bg-success">{{ b.booking_date.strftime('%d %b') }}</span>
+            </div>
+            <div class="small text-muted">{{ b.start_time.strftime('%I:%M %p') }} - {{ b.end_time.strftime('%I:%M %p') }} &bull; {{ b.purpose }}</div>
+          </div>
+        {% else %}
+          <p class="small text-muted mb-0">No upcoming approved bookings.</p>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

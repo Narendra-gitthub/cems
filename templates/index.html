@@ -1,0 +1,221 @@
+{% extends "base.html" %}
+{% block title %}CEMS — Campus Event Management System{% endblock %}
+
+{% block content %}
+<!-- Hero Section -->
+<section class="cems-hero">
+  <div class="container position-relative">
+    <div class="row align-items-center g-5">
+      <div class="col-lg-6">
+        <span class="cems-hero-pill mb-3">
+          <i class="bi bi-shield-check"></i> Official University Event Platform
+        </span>
+        <h1 class="display-5 fw-bold lh-sm mb-3">
+          Centralized Campus Event &amp; Venue Management
+        </h1>
+        <p class="lead text-light text-opacity-75 mb-4">
+          CEMS streamlines academic conferences, technical symposia, workshops, cultural fests, and campus venue scheduling across students, organizers, administrators, and venue coordinators.
+        </p>
+        <div class="d-flex flex-wrap gap-3">
+          <a href="{{ url_for('main.events_list') }}" class="btn btn-cems-primary btn-lg px-4">
+            <i class="bi bi-calendar2-event me-2"></i>Explore Events
+          </a>
+          {% if current_user.is_authenticated %}
+            <a href="{{ url_for(current_user.dashboard_endpoint) }}" class="btn btn-outline-light btn-lg px-4">
+              Go to Dashboard
+            </a>
+          {% else %}
+            <a href="{{ url_for('auth.login') }}" class="btn btn-outline-light btn-lg px-4">
+              Login
+            </a>
+            <a href="{{ url_for('auth.register') }}" class="btn btn-light text-dark fw-semibold btn-lg px-4">
+              Register
+            </a>
+          {% endif %}
+        </div>
+
+        <div class="row g-3 mt-4 pt-3 border-top border-light border-opacity-10">
+          <div class="col-4">
+            <div class="fs-4 fw-bold text-white">{{ stats.approved_events }}</div>
+            <div class="small text-light text-opacity-75">Approved Events</div>
+          </div>
+          <div class="col-4">
+            <div class="fs-4 fw-bold text-white">{{ stats.total_venues }}</div>
+            <div class="small text-light text-opacity-75">Campus Venues</div>
+          </div>
+          <div class="col-4">
+            <div class="fs-4 fw-bold text-white">{{ stats.total_registrations }}</div>
+            <div class="small text-light text-opacity-75">Registrations</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="col-lg-6 text-center">
+        <img src="{{ url_for('static', filename='images/hero-campus.svg') }}"
+             alt="CEMS Platform Preview"
+             class="img-fluid rounded-4 shadow-lg">
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Platform Introduction & Role Overview -->
+<section class="py-5 bg-white border-bottom">
+  <div class="container py-2">
+    <div class="text-center mx-auto mb-5" style="max-width: 720px;">
+      <span class="badge bg-primary bg-opacity-10 text-primary px-3 py-2 rounded-pill mb-2">Role-Based Architecture</span>
+      <h2 class="fw-bold mb-2">Built for Every Campus Stakeholder</h2>
+      <p class="text-muted mb-0">
+        Designed around strict Software Requirements Specification (SRS) workflows with dedicated dashboards, approval gates, conflict-free venue booking, and real-time analytics.
+      </p>
+    </div>
+
+    <div class="row g-4">
+      <div class="col-md-6 col-lg-3">
+        <div class="cems-kpi-card">
+          <div class="cems-kpi-icon bg-primary bg-opacity-10 text-primary mb-3">
+            <i class="bi bi-mortarboard"></i>
+          </div>
+          <h5 class="fw-bold">Students</h5>
+          <p class="text-muted small mb-0">
+            Browse approved campus events by category, register with capacity checks, track statuses, and receive instant schedule alerts.
+          </p>
+        </div>
+      </div>
+      <div class="col-md-6 col-lg-3">
+        <div class="cems-kpi-card">
+          <div class="cems-kpi-icon bg-info bg-opacity-10 text-info mb-3">
+            <i class="bi bi-calendar-plus"></i>
+          </div>
+          <h5 class="fw-bold">Event Organizers</h5>
+          <p class="text-muted small mb-0">
+            Submit event proposals with posters, request campus venues, track participant rosters, and record attendance reports.
+          </p>
+        </div>
+      </div>
+      <div class="col-md-6 col-lg-3">
+        <div class="cems-kpi-card">
+          <div class="cems-kpi-icon bg-success bg-opacity-10 text-success mb-3">
+            <i class="bi bi-shield-lock"></i>
+          </div>
+          <h5 class="fw-bold">Administrators</h5>
+          <p class="text-muted small mb-0">
+            Inspect and approve or reject submitted events, manage user accounts and categories, and review dynamic Chart.js reports.
+          </p>
+        </div>
+      </div>
+      <div class="col-md-6 col-lg-3">
+        <div class="cems-kpi-card">
+          <div class="cems-kpi-icon bg-warning bg-opacity-10 text-warning mb-3">
+            <i class="bi bi-buildings"></i>
+          </div>
+          <h5 class="fw-bold">Venue Coordinators</h5>
+          <p class="text-muted small mb-0">
+            Maintain campus venue inventory, review booking requests, view schedules, and automatically block overlapping time slots.
+          </p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Upcoming Approved Events -->
+<section class="py-5">
+  <div class="container py-2">
+    <div class="d-flex flex-wrap justify-content-between align-items-end mb-4 gap-3">
+      <div>
+        <span class="badge bg-primary bg-opacity-10 text-primary px-3 py-2 rounded-pill mb-2">Live Schedule</span>
+        <h2 class="fw-bold mb-1">Upcoming Campus Events</h2>
+        <p class="text-muted mb-0">Only administrator-approved events are published to the campus catalog.</p>
+      </div>
+      <a href="{{ url_for('main.events_list') }}" class="btn btn-cems-navy">
+        View All Events <i class="bi bi-arrow-right ms-1"></i>
+      </a>
+    </div>
+
+    <div class="row g-4">
+      {% for event in upcoming_events %}
+        <div class="col-md-6 col-lg-4">
+          <div class="cems-event-card">
+            <img src="{{ poster_url(event.poster_image) }}"
+                 alt="{{ event.title }}"
+                 class="cems-event-poster">
+            <div class="p-4 d-flex flex-column flex-grow-1">
+              <div class="d-flex justify-content-between align-items-center mb-2">
+                <span class="badge bg-{{ event.category.color_badge }} bg-opacity-10 text-{{ event.category.color_badge }} border border-{{ event.category.color_badge }} border-opacity-25">
+                  {{ event.category.name }}
+                </span>
+                <small class="text-muted fw-medium">
+                  <i class="bi bi-calendar3 me-1"></i>{{ event.event_date.strftime('%d %b %Y') }}
+                </small>
+              </div>
+              <h5 class="fw-bold mb-2">{{ event.title }}</h5>
+              <p class="text-muted small flex-grow-1 mb-3">
+                {{ event.description[:110] }}{% if event.description|length > 110 %}...{% endif %}
+              </p>
+              <div class="small text-muted mb-3">
+                <div class="mb-1"><i class="bi bi-clock me-1 text-primary"></i>{{ event.start_time.strftime('%I:%M %p') }} - {{ event.end_time.strftime('%I:%M %p') }}</div>
+                <div class="mb-1"><i class="bi bi-geo-alt me-1 text-primary"></i>{{ event.venue.name if event.venue else 'Venue TBA' }}</div>
+                <div><i class="bi bi-people me-1 text-primary"></i>{{ event.registered_count }} / {{ event.max_participants }} Registered</div>
+              </div>
+              <a href="{{ url_for('main.event_detail', event_id=event.id) }}" class="btn btn-cems-primary w-100">
+                View Details
+              </a>
+            </div>
+          </div>
+        </div>
+      {% else %}
+        <div class="col-12">
+          <div class="cems-card p-5 text-center text-muted">
+            <i class="bi bi-calendar-x fs-1 d-block mb-2"></i>
+            No upcoming approved events scheduled at the moment.
+          </div>
+        </div>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+<!-- Core Features Section -->
+<section class="py-5 bg-white border-top">
+  <div class="container py-2">
+    <div class="row g-4 align-items-center">
+      <div class="col-lg-5">
+        <h2 class="fw-bold mb-3">End-to-End Governance &amp; Reporting</h2>
+        <p class="text-muted mb-4">
+          Every workflow is backed by a normalized SQLite relational schema enforcing unique registration constraints, capacity limits, and overlap-free venue allocation.
+        </p>
+        <a href="{{ url_for('auth.register') }}" class="btn btn-cems-primary px-4">Create Your Account</a>
+      </div>
+      <div class="col-lg-7">
+        <div class="row g-3">
+          <div class="col-sm-6">
+            <div class="p-3 border rounded-3 h-100">
+              <h6 class="fw-bold mb-1"><i class="bi bi-check2-circle text-primary me-2"></i>Approval Workflow</h6>
+              <p class="small text-muted mb-0">Draft, Pending, Approved, and Rejected lifecycle with structured administrator rejection feedback.</p>
+            </div>
+          </div>
+          <div class="col-sm-6">
+            <div class="p-3 border rounded-3 h-100">
+              <h6 class="fw-bold mb-1"><i class="bi bi-building-lock text-primary me-2"></i>Zero Double-Booking</h6>
+              <p class="small text-muted mb-0">Automated time-interval overlap detection prevents conflicting venue reservations.</p>
+            </div>
+          </div>
+          <div class="col-sm-6">
+            <div class="p-3 border rounded-3 h-100">
+              <h6 class="fw-bold mb-1"><i class="bi bi-clipboard-check text-primary me-2"></i>Attendance Tracking</h6>
+              <p class="small text-muted mb-0">Mark Present/Absent per registered student, compute participation rates, and export CSV reports.</p>
+            </div>
+          </div>
+          <div class="col-sm-6">
+            <div class="p-3 border rounded-3 h-100">
+              <h6 class="fw-bold mb-1"><i class="bi bi-graph-up-arrow text-primary me-2"></i>Live Chart.js Analytics</h6>
+              <p class="small text-muted mb-0">Dynamic charts for categories, monthly event trends, registrations, attendance, and venue usage.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}

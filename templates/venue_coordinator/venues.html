@@ -1,0 +1,196 @@
+{% extends "dashboard_base.html" %}
+{% block title %}Venue Management — CEMS{% endblock %}
+{% block page_title %}Campus Venue Management{% endblock %}
+{% block page_subtitle %}Add, update, or remove campus venues and manage availability statuses{% endblock %}
+
+{% block content %}
+<div class="row g-4">
+  <div class="col-xl-8">
+    <div class="cems-card p-4">
+      <form method="GET" action="{{ url_for('venue.manage_venues') }}" class="row g-2 mb-3">
+        <div class="col-md-5">
+          <input type="text" class="form-control form-control-sm" name="q" value="{{ search }}" placeholder="Search venue name...">
+        </div>
+        <div class="col-md-4">
+          <select class="form-select form-select-sm" name="status">
+            <option value="all" {% if status_filter == 'all' %}selected{% endif %}>All Availability Statuses</option>
+            {% for st in statuses %}
+              <option value="{{ st }}" {% if status_filter == st %}selected{% endif %}>{{ st }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="col-md-3">
+          <button type="submit" class="btn btn-cems-primary btn-sm w-100">Filter</button>
+        </div>
+      </form>
+
+      <div class="table-responsive">
+        <table class="table cems-table table-hover mb-0">
+          <thead>
+            <tr>
+              <th>Venue</th>
+              <th>Type &amp; Location</th>
+              <th>Capacity</th>
+              <th>Availability</th>
+              <th class="text-end">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for v in venues %}
+              <tr>
+                <td>
+                  <div class="fw-semibold">{{ v.name }}</div>
+                  <div class="small text-muted">{{ v.description[:75] }}{% if v.description and v.description|length > 75 %}...{% endif %}</div>
+                </td>
+                <td class="small">
+                  <div class="fw-medium">{{ v.venue_type }}</div>
+                  <div class="text-muted">{{ v.location }}</div>
+                </td>
+                <td class="fw-semibold small">{{ v.capacity }}</td>
+                <td>
+                  <span class="badge {% if v.availability_status == 'Available' %}bg-success{% elif v.availability_status == 'Maintenance' %}bg-warning text-dark{% else %}bg-danger{% endif %}">
+                    {{ v.availability_status }}
+                  </span>
+                </td>
+                <td class="text-end">
+                  <div class="d-inline-flex gap-1">
+                    <button type="button" class="btn btn-outline-primary btn-sm"
+                            data-bs-toggle="modal" data-bs-target="#editVenueModal{{ v.id }}">
+                      <i class="bi bi-pencil"></i>
+                    </button>
+                    {% if v.is_deletable %}
+                      <form method="POST" action="{{ url_for('venue.manage_venues') }}"
+                            data-confirm="Remove venue '{{ v.name }}'?">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <input type="hidden" name="action" value="delete">
+                        <input type="hidden" name="venue_id" value="{{ v.id }}">
+                        <button type="submit" class="btn btn-outline-danger btn-sm"><i class="bi bi-trash"></i></button>
+                      </form>
+                    {% else %}
+                      <button type="button" class="btn btn-outline-secondary btn-sm" disabled title="Cannot remove: has active bookings or events">
+                        <i class="bi bi-lock"></i>
+                      </button>
+                    {% endif %}
+                  </div>
+                </td>
+              </tr>
+
+              <!-- Edit Venue Modal -->
+              <div class="modal fade" id="editVenueModal{{ v.id }}" tabindex="-1">
+                <div class="modal-dialog modal-lg">
+                  <form method="POST" action="{{ url_for('venue.manage_venues') }}" class="modal-content">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <input type="hidden" name="action" value="edit">
+                    <input type="hidden" name="venue_id" value="{{ v.id }}">
+                    <div class="modal-header">
+                      <h5 class="modal-title">Edit Venue: {{ v.name }}</h5>
+                      <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                    </div>
+                    <div class="modal-body">
+                      <div class="row g-3">
+                        <div class="col-md-6">
+                          <label class="form-label small fw-semibold">Venue Name *</label>
+                          <input type="text" class="form-control" name="name" value="{{ v.name }}" required>
+                        </div>
+                        <div class="col-md-6">
+                          <label class="form-label small fw-semibold">Location *</label>
+                          <input type="text" class="form-control" name="location" value="{{ v.location }}" required>
+                        </div>
+                        <div class="col-md-4">
+                          <label class="form-label small fw-semibold">Capacity *</label>
+                          <input type="number" class="form-control" name="capacity" min="1" value="{{ v.capacity }}" required>
+                        </div>
+                        <div class="col-md-4">
+                          <label class="form-label small fw-semibold">Venue Type *</label>
+                          <select class="form-select" name="venue_type" required>
+                            {% for vt in venue_types %}
+                              <option value="{{ vt }}" {% if v.venue_type == vt %}selected{% endif %}>{{ vt }}</option>
+                            {% endfor %}
+                          </select>
+                        </div>
+                        <div class="col-md-4">
+                          <label class="form-label small fw-semibold">Availability Status</label>
+                          <select class="form-select" name="availability_status">
+                            {% for st in statuses %}
+                              <option value="{{ st }}" {% if v.availability_status == st %}selected{% endif %}>{{ st }}</option>
+                            {% endfor %}
+                          </select>
+                        </div>
+                        <div class="col-12">
+                          <label class="form-label small fw-semibold">Amenities</label>
+                          <input type="text" class="form-control" name="amenities" value="{{ v.amenities or '' }}">
+                        </div>
+                        <div class="col-12">
+                          <label class="form-label small fw-semibold">Description</label>
+                          <textarea class="form-control" name="description" rows="2">{{ v.description or '' }}</textarea>
+                        </div>
+                      </div>
+                    </div>
+                    <div class="modal-footer">
+                      <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Close</button>
+                      <button type="submit" class="btn btn-cems-primary btn-sm">Save Venue</button>
+                    </div>
+                  </form>
+                </div>
+              </div>
+            {% else %}
+              <tr><td colspan="5" class="text-center text-muted py-4">No venues found.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- Add New Venue Form -->
+  <div class="col-xl-4">
+    <div class="cems-card p-4">
+      <h5 class="fw-bold mb-3"><i class="bi bi-plus-circle me-2 text-primary"></i>Add New Campus Venue</h5>
+      <form method="POST" action="{{ url_for('venue.manage_venues') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="action" value="create">
+
+        <div class="mb-2">
+          <label class="form-label small fw-semibold">Venue Name *</label>
+          <input type="text" class="form-control form-control-sm" name="name" placeholder="e.g. Ramanujan Lecture Theatre" required>
+        </div>
+        <div class="mb-2">
+          <label class="form-label small fw-semibold">Venue Location *</label>
+          <input type="text" class="form-control form-control-sm" name="location" placeholder="e.g. Science Block, 1st Floor" required>
+        </div>
+        <div class="row g-2 mb-2">
+          <div class="col-6">
+            <label class="form-label small fw-semibold">Capacity *</label>
+            <input type="number" class="form-control form-control-sm" name="capacity" min="1" value="100" required>
+          </div>
+          <div class="col-6">
+            <label class="form-label small fw-semibold">Venue Type *</label>
+            <select class="form-select form-select-sm" name="venue_type" required>
+              {% for vt in venue_types %}
+                <option value="{{ vt }}">{{ vt }}</option>
+              {% endfor %}
+            </select>
+          </div>
+        </div>
+        <div class="mb-2">
+          <label class="form-label small fw-semibold">Availability Status</label>
+          <select class="form-select form-select-sm" name="availability_status">
+            {% for st in statuses %}
+              <option value="{{ st }}">{{ st }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="mb-2">
+          <label class="form-label small fw-semibold">Amenities</label>
+          <input type="text" class="form-control form-control-sm" name="amenities" placeholder="Projector, Audio, AC, Wi-Fi">
+        </div>
+        <div class="mb-3">
+          <label class="form-label small fw-semibold">Description</label>
+          <textarea class="form-control form-control-sm" name="description" rows="2" placeholder="Describe venue facilities..."></textarea>
+        </div>
+        <button type="submit" class="btn btn-cems-primary btn-sm w-100">Add Venue</button>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}

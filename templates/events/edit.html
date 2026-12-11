@@ -1,0 +1,101 @@
+{% extends "dashboard_base.html" %}
+{% block title %}Edit Event — CEMS{% endblock %}
+{% block page_title %}Edit Event{% endblock %}
+{% block page_subtitle %}Update details for "{{ event.title }}"{% endblock %}
+
+{% block content %}
+<div class="cems-card p-4 p-md-5 mx-auto" style="max-width: 900px;">
+  {% if event.approval_status == 'Approved' %}
+    <div class="alert alert-info small">
+      <i class="bi bi-info-circle me-1"></i>
+      Changing the event date, time, or venue on an approved event will automatically notify all registered students.
+    </div>
+  {% endif %}
+
+  <form method="POST" action="{{ url_for('organizer.edit_event', event_id=event.id) }}" enctype="multipart/form-data">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+    <div class="row g-3">
+      <div class="col-md-8">
+        <label class="form-label fw-semibold">Event Name *</label>
+        <input type="text" class="form-control" name="title" value="{{ event.title }}" required>
+      </div>
+      <div class="col-md-4">
+        <label class="form-label fw-semibold">Event Category *</label>
+        <select class="form-select" name="category_id" required>
+          {% for cat in categories %}
+            <option value="{{ cat.id }}" {% if cat.id == event.category_id %}selected{% endif %}>{{ cat.name }}</option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div class="col-12">
+        <label class="form-label fw-semibold">Event Description *</label>
+        <textarea class="form-control" name="description" rows="4" required>{{ event.description }}</textarea>
+      </div>
+
+      <div class="col-md-4">
+        <label class="form-label fw-semibold">Event Date *</label>
+        <input type="date" class="form-control" name="event_date" value="{{ event.event_date.strftime('%Y-%m-%d') }}" required>
+      </div>
+      <div class="col-md-4">
+        <label class="form-label fw-semibold">Start Time *</label>
+        <input type="time" class="form-control" name="start_time" value="{{ event.start_time.strftime('%H:%M') }}" required>
+      </div>
+      <div class="col-md-4">
+        <label class="form-label fw-semibold">End Time *</label>
+        <input type="time" class="form-control" name="end_time" value="{{ event.end_time.strftime('%H:%M') }}" required>
+      </div>
+
+      <div class="col-md-6">
+        <label class="form-label fw-semibold">Campus Venue</label>
+        <select class="form-select" name="venue_id">
+          <option value="">-- Venue TBA --</option>
+          {% for v in venues %}
+            <option value="{{ v.id }}" {% if event.venue_id == v.id %}selected{% endif %}>
+              {{ v.name }} (Cap: {{ v.capacity }} &bull; {{ v.availability_status }})
+            </option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div class="col-md-3">
+        <label class="form-label fw-semibold">Maximum Participants *</label>
+        <input type="number" class="form-control" name="max_participants" min="{{ event.registered_count or 1 }}" value="{{ event.max_participants }}" required>
+      </div>
+
+      <div class="col-md-3">
+        <label class="form-label fw-semibold">Registration Deadline *</label>
+        <input type="datetime-local" class="form-control" name="registration_deadline" value="{{ event.registration_deadline.strftime('%Y-%m-%dT%H:%M') }}" required>
+      </div>
+
+      <div class="col-md-8">
+        <label class="form-label fw-semibold">Replace Event Poster / Image</label>
+        <input type="file" class="form-control" name="poster_image" accept=".png,.jpg,.jpeg,.webp,.gif,.svg">
+      </div>
+      <div class="col-md-4">
+        <label class="form-label fw-semibold d-block">Current Poster</label>
+        <img src="{{ poster_url(event.poster_image) }}" alt="{{ event.title }}" class="rounded border" style="height: 64px; width: 100%; object-fit: cover;">
+      </div>
+
+      {% if event.approval_status in ('Draft', 'Rejected') %}
+        <div class="col-12">
+          <div class="form-check mt-2">
+            <input class="form-check-input" type="checkbox" name="submit_for_approval" value="1" id="resubmitCheck" checked>
+            <label class="form-check-label fw-medium" for="resubmitCheck">
+              Submit / Resubmit this event for administrator approval upon saving
+            </label>
+          </div>
+        </div>
+      {% endif %}
+    </div>
+
+    <div class="d-flex justify-content-end gap-2 mt-4 pt-3 border-top">
+      <a href="{{ url_for('organizer.dashboard') }}" class="btn btn-outline-secondary">Cancel</a>
+      <button type="submit" class="btn btn-cems-primary px-4">
+        <i class="bi bi-check-lg me-1"></i> Save Changes
+      </button>
+    </div>
+  </form>
+</div>
+{% endblock %}

@@ -1,0 +1,214 @@
+{% extends "dashboard_base.html" %}
+{% block title %}Reports & Analytics — CEMS{% endblock %}
+{% block page_title %}Reports &amp; Analytics{% endblock %}
+{% block page_subtitle %}Dynamic database-driven campus event, registration, attendance, and venue utilization charts{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+  <div class="text-muted small">All metrics are computed live from the SQLite database.</div>
+  <div class="d-flex gap-2">
+    <button type="button" class="btn btn-outline-secondary btn-sm" onclick="window.print()">
+      <i class="bi bi-printer me-1"></i> Print Report
+    </button>
+    <a href="{{ url_for('reports.export_events_csv') }}" class="btn btn-cems-primary btn-sm">
+      <i class="bi bi-file-earmark-spreadsheet me-1"></i> Download Events Report (CSV)
+    </a>
+  </div>
+</div>
+
+<!-- Summary KPIs -->
+<div class="row g-3 mb-4">
+  <div class="col-6 col-lg">
+    <div class="cems-kpi-card">
+      <div class="small text-muted">Total Events</div>
+      <div class="fs-3 fw-bold">{{ summary.total_events }}</div>
+    </div>
+  </div>
+  <div class="col-6 col-lg">
+    <div class="cems-kpi-card">
+      <div class="small text-muted">Approved Events</div>
+      <div class="fs-3 fw-bold text-success">{{ summary.approved_events }}</div>
+    </div>
+  </div>
+  <div class="col-6 col-lg">
+    <div class="cems-kpi-card">
+      <div class="small text-muted">Active Registrations</div>
+      <div class="fs-3 fw-bold text-primary">{{ summary.total_registrations }}</div>
+    </div>
+  </div>
+  <div class="col-6 col-lg">
+    <div class="cems-kpi-card">
+      <div class="small text-muted">Attendance Rate</div>
+      <div class="fs-3 fw-bold text-info">{{ summary.overall_attendance_rate }}%</div>
+    </div>
+  </div>
+  <div class="col-12 col-lg">
+    <div class="cems-kpi-card">
+      <div class="small text-muted">Approved Venue Bookings</div>
+      <div class="fs-3 fw-bold text-dark">{{ summary.approved_bookings }}</div>
+    </div>
+  </div>
+</div>
+
+<!-- 5 Chart.js Visualizations -->
+<div class="row g-4 mb-4">
+  <div class="col-lg-6">
+    <div class="cems-card p-4 h-100">
+      <h6 class="fw-bold mb-3">1. Total Events by Category</h6>
+      <canvas id="categoryChart" height="220"></canvas>
+    </div>
+  </div>
+  <div class="col-lg-6">
+    <div class="cems-card p-4 h-100">
+      <h6 class="fw-bold mb-3">2. Monthly Event Statistics</h6>
+      <canvas id="monthlyChart" height="220"></canvas>
+    </div>
+  </div>
+  <div class="col-lg-6">
+    <div class="cems-card p-4 h-100">
+      <h6 class="fw-bold mb-3">3. Student Registration vs Capacity</h6>
+      <canvas id="registrationChart" height="220"></canvas>
+    </div>
+  </div>
+  <div class="col-lg-6">
+    <div class="cems-card p-4 h-100">
+      <h6 class="fw-bold mb-3">4. Event Attendance Statistics (Present vs Absent)</h6>
+      <canvas id="attendanceChart" height="220"></canvas>
+    </div>
+  </div>
+  <div class="col-12">
+    <div class="cems-card p-4">
+      <h6 class="fw-bold mb-3">5. Campus Venue Utilization (Approved Bookings)</h6>
+      <canvas id="venueChart" height="110"></canvas>
+    </div>
+  </div>
+</div>
+
+<!-- Detailed Event Report Table -->
+<div class="cems-card p-4">
+  <h5 class="fw-bold mb-3">Detailed Campus Event Report</h5>
+  <div class="table-responsive">
+    <table class="table cems-table table-hover mb-0">
+      <thead>
+        <tr>
+          <th>Event</th>
+          <th>Category</th>
+          <th>Date</th>
+          <th>Venue</th>
+          <th>Status</th>
+          <th>Registered / Cap</th>
+          <th>Attendance</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for ev in events_summary %}
+          {% set att = ev.attendance_stats %}
+          <tr>
+            <td class="fw-semibold">{{ ev.title }}</td>
+            <td class="small">{{ ev.category.name }}</td>
+            <td class="small">{{ ev.event_date.strftime('%d %b %Y') }}</td>
+            <td class="small">{{ ev.venue.name if ev.venue else 'TBA' }}</td>
+            <td>
+              <span class="badge {% if ev.approval_status == 'Approved' %}bg-success{% elif ev.approval_status == 'Pending' %}bg-warning text-dark{% elif ev.approval_status == 'Rejected' %}bg-danger{% else %}bg-secondary{% endif %}">
+                {{ ev.approval_status }}
+              </span>
+            </td>
+            <td class="small">{{ ev.registered_count }} / {{ ev.max_participants }}</td>
+            <td class="small">{{ att.present }} Present ({{ att.percentage }}%)</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  const analytics = {{ analytics_data | tojson }};
+  const palette = ['#0f2342', '#2563eb', '#0d9488', '#d97706', '#4f46e5', '#16a34a', '#dc2626'];
+
+  new Chart(document.getElementById('categoryChart'), {
+    type: 'doughnut',
+    data: {
+      labels: analytics.events_by_category.labels,
+      datasets: [{
+        data: analytics.events_by_category.counts,
+        backgroundColor: palette,
+        borderWidth: 2
+      }]
+    },
+    options: { responsive: true, plugins: { legend: { position: 'bottom' } } }
+  });
+
+  new Chart(document.getElementById('monthlyChart'), {
+    type: 'line',
+    data: {
+      labels: analytics.monthly_events.labels,
+      datasets: [{
+        label: 'Events Scheduled',
+        data: analytics.monthly_events.counts,
+        borderColor: '#2563eb',
+        backgroundColor: 'rgba(37, 99, 235, 0.15)',
+        fill: true,
+        tension: 0.3
+      }]
+    },
+    options: { responsive: true, scales: { y: { beginAtZero: true, ticks: { precision: 0 } } } }
+  });
+
+  new Chart(document.getElementById('registrationChart'), {
+    type: 'bar',
+    data: {
+      labels: analytics.registration_stats.labels,
+      datasets: [
+        {
+          label: 'Registered',
+          data: analytics.registration_stats.registered,
+          backgroundColor: '#2563eb'
+        },
+        {
+          label: 'Max Capacity',
+          data: analytics.registration_stats.capacity,
+          backgroundColor: '#cbd5e1'
+        }
+      ]
+    },
+    options: { responsive: true, scales: { y: { beginAtZero: true, ticks: { precision: 0 } } } }
+  });
+
+  new Chart(document.getElementById('attendanceChart'), {
+    type: 'bar',
+    data: {
+      labels: analytics.attendance_stats.labels.length ? analytics.attendance_stats.labels : ['No Attendance Recorded'],
+      datasets: [
+        {
+          label: 'Present',
+          data: analytics.attendance_stats.present.length ? analytics.attendance_stats.present : [0],
+          backgroundColor: '#059669'
+        },
+        {
+          label: 'Absent',
+          data: analytics.attendance_stats.absent.length ? analytics.attendance_stats.absent : [0],
+          backgroundColor: '#dc2626'
+        }
+      ]
+    },
+    options: { responsive: true, scales: { y: { beginAtZero: true, ticks: { precision: 0 } } } }
+  });
+
+  new Chart(document.getElementById('venueChart'), {
+    type: 'bar',
+    data: {
+      labels: analytics.venue_utilization.labels,
+      datasets: [{
+        label: 'Approved Bookings',
+        data: analytics.venue_utilization.counts,
+        backgroundColor: '#0f2342',
+        borderRadius: 6
+      }]
+    },
+    options: { responsive: true, scales: { y: { beginAtZero: true, ticks: { precision: 0 } } } }
+  });
+</script>
+{% endblock %}

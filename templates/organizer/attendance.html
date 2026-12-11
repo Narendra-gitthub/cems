@@ -1,0 +1,142 @@
+{% extends "dashboard_base.html" %}
+{% block title %}Attendance Management — CEMS{% endblock %}
+{% block page_title %}Event Attendance Management{% endblock %}
+{% block page_subtitle %}Mark Present/Absent status and generate attendance reports{% endblock %}
+
+{% block content %}
+<div class="cems-card p-4 mb-4">
+  <form method="GET" action="{{ url_for('organizer.attendance') }}" class="row g-3 align-items-end">
+    <div class="col-md-8">
+      <label class="form-label small fw-semibold text-muted">Select Approved Event</label>
+      <select class="form-select" name="event_id" onchange="this.form.submit()">
+        {% for ev in events %}
+          <option value="{{ ev.id }}" {% if selected_event and selected_event.id == ev.id %}selected{% endif %}>
+            {{ ev.title }} ({{ ev.event_date.strftime('%d %b %Y') }})
+          </option>
+        {% endfor %}
+      </select>
+    </div>
+    {% if selected_event %}
+      <div class="col-md-4 text-md-end">
+        <a href="{{ url_for('organizer.export_attendance_csv', event_id=selected_event.id) }}" class="btn btn-outline-success">
+          <i class="bi bi-download me-1"></i> Export Attendance Report (CSV)
+        </a>
+      </div>
+    {% endif %}
+  </form>
+</div>
+
+{% if selected_event %}
+<!-- Attendance Summary Cards -->
+<div class="row g-3 mb-4">
+  <div class="col-sm-6 col-lg-3">
+    <div class="cems-kpi-card">
+      <div class="small text-muted">Total Registered</div>
+      <div class="fs-3 fw-bold">{{ stats.total_registered }}</div>
+    </div>
+  </div>
+  <div class="col-sm-6 col-lg-3">
+    <div class="cems-kpi-card">
+      <div class="small text-muted">Marked Present</div>
+      <div class="fs-3 fw-bold text-success">{{ stats.present }}</div>
+    </div>
+  </div>
+  <div class="col-sm-6 col-lg-3">
+    <div class="cems-kpi-card">
+      <div class="small text-muted">Marked Absent</div>
+      <div class="fs-3 fw-bold text-danger">{{ stats.absent }}</div>
+    </div>
+  </div>
+  <div class="col-sm-6 col-lg-3">
+    <div class="cems-kpi-card">
+      <div class="small text-muted">Attendance Rate</div>
+      <div class="fs-3 fw-bold text-primary">{{ stats.percentage }}%</div>
+    </div>
+  </div>
+</div>
+
+<div class="cems-card p-4">
+  <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <div>
+      <h5 class="fw-bold mb-0">{{ selected_event.title }} — Participant Sheet</h5>
+      <small class="text-muted">{{ selected_event.event_date.strftime('%d %b %Y') }} &bull; {{ selected_event.venue.name if selected_event.venue else 'TBA' }}</small>
+    </div>
+    <div class="d-flex gap-2">
+      <button type="button" class="btn btn-outline-success btn-sm" onclick="markAllAttendance('Present')">Mark All Present</button>
+      <button type="button" class="btn btn-outline-danger btn-sm" onclick="markAllAttendance('Absent')">Mark All Absent</button>
+    </div>
+  </div>
+
+  <form method="POST" action="{{ url_for('organizer.attendance', event_id=selected_event.id) }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <div class="table-responsive">
+      <table class="table cems-table table-hover mb-3">
+        <thead>
+          <tr>
+            <th>Enrollment #</th>
+            <th>Student</th>
+            <th>Department</th>
+            <th>Status</th>
+            <th>Remarks</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for reg in registrations %}
+            {% set current_status = reg.attendance.status if reg.attendance else 'Present' %}
+            <tr>
+              <td class="fw-semibold small">{{ reg.student.enrollment_number }}</td>
+              <td>
+                <div class="fw-semibold">{{ reg.student.user.full_name }}</div>
+                <div class="small text-muted">{{ reg.student.user.email }}</div>
+              </td>
+              <td class="small">{{ reg.student.department }}</td>
+              <td>
+                <div class="btn-group btn-group-sm" role="group">
+                  <input type="radio" class="btn-check att-radio" name="status_{{ reg.id }}" id="present_{{ reg.id }}" value="Present" {% if current_status == 'Present' %}checked{% endif %}>
+                  <label class="btn btn-outline-success" for="present_{{ reg.id }}">Present</label>
+
+                  <input type="radio" class="btn-check att-radio" name="status_{{ reg.id }}" id="absent_{{ reg.id }}" value="Absent" {% if current_status == 'Absent' %}checked{% endif %}>
+                  <label class="btn btn-outline-danger" for="absent_{{ reg.id }}">Absent</label>
+                </div>
+              </td>
+              <td>
+                <input type="text" class="form-control form-control-sm" name="remarks_{{ reg.id }}"
+                       value="{{ reg.attendance.remarks if reg.attendance and reg.attendance.remarks else '' }}"
+                       placeholder="Optional note...">
+              </td>
+            </tr>
+          {% else %}
+            <tr>
+              <td colspan="5" class="text-center text-muted py-4">No active registrations found for this event.</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% if registrations %}
+      <div class="text-end">
+        <button type="submit" class="btn btn-cems-primary px-4">
+          <i class="bi bi-save me-1"></i> Save Attendance Records
+        </button>
+      </div>
+    {% endif %}
+  </form>
+</div>
+{% else %}
+<div class="cems-card p-5 text-center text-muted">
+  You do not have any approved events yet.
+</div>
+{% endif %}
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  function markAllAttendance(status) {
+    document.querySelectorAll('.att-radio').forEach(radio => {
+      if (radio.value === status) {
+        radio.checked = true;
+      }
+    });
+  }
+</script>
+{% endblock %}

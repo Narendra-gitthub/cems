@@ -1,0 +1,83 @@
+{% extends "dashboard_base.html" %}
+{% block title %}Create Event — CEMS{% endblock %}
+{% block page_title %}Create New Event{% endblock %}
+{% block page_subtitle %}Draft a campus event or submit it for administrator approval{% endblock %}
+
+{% block content %}
+<div class="cems-card p-4 p-md-5 mx-auto" style="max-width: 900px;">
+  <form method="POST" action="{{ url_for('organizer.create_event') }}" enctype="multipart/form-data">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+    <div class="row g-3">
+      <div class="col-md-8">
+        <label class="form-label fw-semibold">Event Name *</label>
+        <input type="text" class="form-control" name="title" placeholder="e.g. Annual Cloud & AI Hackathon" required>
+      </div>
+      <div class="col-md-4">
+        <label class="form-label fw-semibold">Event Category *</label>
+        <select class="form-select" name="category_id" required>
+          <option value="">Select Category</option>
+          {% for cat in categories %}
+            <option value="{{ cat.id }}">{{ cat.name }}</option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div class="col-12">
+        <label class="form-label fw-semibold">Event Description *</label>
+        <textarea class="form-control" name="description" rows="4" placeholder="Describe objectives, agenda, speakers, and eligibility..." required></textarea>
+      </div>
+
+      <div class="col-md-4">
+        <label class="form-label fw-semibold">Event Date *</label>
+        <input type="date" class="form-control" name="event_date" required>
+      </div>
+      <div class="col-md-4">
+        <label class="form-label fw-semibold">Start Time *</label>
+        <input type="time" class="form-control" name="start_time" required>
+      </div>
+      <div class="col-md-4">
+        <label class="form-label fw-semibold">End Time *</label>
+        <input type="time" class="form-control" name="end_time" required>
+      </div>
+
+      <div class="col-md-6">
+        <label class="form-label fw-semibold">Campus Venue</label>
+        <select class="form-select" name="venue_id">
+          <option value="">-- Select Venue (or TBA) --</option>
+          {% for v in venues %}
+            <option value="{{ v.id }}">{{ v.name }} (Cap: {{ v.capacity }} &bull; {{ v.availability_status }})</option>
+          {% endfor %}
+        </select>
+        <small class="text-muted">Remember to submit a Venue Booking request if you need official slot reservation.</small>
+      </div>
+
+      <div class="col-md-3">
+        <label class="form-label fw-semibold">Maximum Participants *</label>
+        <input type="number" class="form-control" name="max_participants" min="1" value="100" required>
+      </div>
+
+      <div class="col-md-3">
+        <label class="form-label fw-semibold">Registration Deadline *</label>
+        <input type="datetime-local" class="form-control" name="registration_deadline" required>
+      </div>
+
+      <div class="col-12">
+        <label class="form-label fw-semibold">Event Poster / Image</label>
+        <input type="file" class="form-control" name="poster_image" accept=".png,.jpg,.jpeg,.webp,.gif,.svg">
+        <small class="text-muted">Optional. If omitted, a category-matched campus poster will be assigned automatically.</small>
+      </div>
+    </div>
+
+    <div class="d-flex flex-wrap justify-content-end gap-2 mt-4 pt-3 border-top">
+      <a href="{{ url_for('organizer.dashboard') }}" class="btn btn-outline-secondary">Cancel</a>
+      <button type="submit" name="submit_action" value="draft" class="btn btn-outline-primary">
+        <i class="bi bi-save me-1"></i> Save as Draft
+      </button>
+      <button type="submit" name="submit_action" value="submit" class="btn btn-cems-primary px-4">
+        <i class="bi bi-send-check me-1"></i> Submit for Admin Approval
+      </button>
+    </div>
+  </form>
+</div>
+{% endblock %}

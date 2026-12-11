@@ -1,0 +1,98 @@
+{% extends 'dashboard_base.html' if current_user.is_authenticated else 'base.html' %}
+{% block title %}Campus Events — CEMS{% endblock %}
+{% block page_title %}Campus Events Catalog{% endblock %}
+{% block page_subtitle %}Browse approved upcoming and past university events{% endblock %}
+
+{% block content %}
+<div class="{% if not current_user.is_authenticated %}container py-4{% endif %}">
+  <div class="cems-card p-4 mb-4">
+    <form method="GET" action="{{ url_for('main.events_list') }}" class="row g-3 align-items-end">
+      <div class="col-md-5">
+        <label class="form-label small fw-semibold text-muted">Search Events</label>
+        <div class="input-group">
+          <span class="input-group-text bg-white"><i class="bi bi-search text-muted"></i></span>
+          <input type="text" class="form-control" name="q" value="{{ search }}" placeholder="Search by event name or keyword...">
+        </div>
+      </div>
+      <div class="col-md-3">
+        <label class="form-label small fw-semibold text-muted">Category</label>
+        <select class="form-select" name="category">
+          <option value="">All Categories</option>
+          {% for cat in categories %}
+            <option value="{{ cat.id }}" {% if selected_category == cat.id %}selected{% endif %}>{{ cat.name }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-md-2">
+        <label class="form-label small fw-semibold text-muted">Timeline</label>
+        <select class="form-select" name="timeline">
+          <option value="upcoming" {% if timeline == 'upcoming' %}selected{% endif %}>Upcoming</option>
+          <option value="past" {% if timeline == 'past' %}selected{% endif %}>Past Events</option>
+          <option value="all" {% if timeline == 'all' %}selected{% endif %}>All Events</option>
+        </select>
+      </div>
+      <div class="col-md-2 d-grid">
+        <button type="submit" class="btn btn-cems-primary">Apply Filter</button>
+      </div>
+    </form>
+  </div>
+
+  <div class="row g-4">
+    {% for event in events %}
+      {% set reg = student_registrations.get(event.id) %}
+      <div class="col-md-6 col-lg-4">
+        <div class="cems-event-card">
+          <img src="{{ poster_url(event.poster_image) }}" alt="{{ event.title }}" class="cems-event-poster">
+          <div class="p-4 d-flex flex-column flex-grow-1">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+              <span class="badge bg-{{ event.category.color_badge }} bg-opacity-10 text-{{ event.category.color_badge }}">
+                {{ event.category.name }}
+              </span>
+              {% if reg and reg.status == 'Registered' %}
+                <span class="badge bg-success"><i class="bi bi-check-circle me-1"></i>Registered</span>
+              {% elif event.is_full %}
+                <span class="badge bg-danger">Capacity Full</span>
+              {% elif event.is_past %}
+                <span class="badge bg-secondary">Completed</span>
+              {% endif %}
+            </div>
+
+            <h5 class="fw-bold mb-2">{{ event.title }}</h5>
+            <p class="text-muted small flex-grow-1 mb-3">
+              {{ event.description[:115] }}{% if event.description|length > 115 %}...{% endif %}
+            </p>
+
+            <div class="small text-muted mb-3">
+              <div class="mb-1"><i class="bi bi-calendar-event me-1 text-primary"></i>{{ event.event_date.strftime('%d %b %Y') }} &bull; {{ event.start_time.strftime('%I:%M %p') }}</div>
+              <div class="mb-1"><i class="bi bi-geo-alt me-1 text-primary"></i>{{ event.venue.name if event.venue else 'Venue TBA' }}</div>
+              <div><i class="bi bi-person-badge me-1 text-primary"></i>{{ event.organizer.user.full_name }}</div>
+            </div>
+
+            <div class="mb-3">
+              <div class="d-flex justify-content-between small mb-1">
+                <span class="text-muted">Seats Filled</span>
+                <span class="fw-semibold">{{ event.registered_count }} / {{ event.max_participants }}</span>
+              </div>
+              {% set pct = ((event.registered_count / event.max_participants) * 100)|round|int if event.max_participants > 0 else 0 %}
+              <div class="progress" style="height: 6px;">
+                <div class="progress-bar {% if pct >= 90 %}bg-danger{% else %}bg-primary{% endif %}" style="width: {{ pct }}%;"></div>
+              </div>
+            </div>
+
+            <a href="{{ url_for('main.event_detail', event_id=event.id) }}" class="btn btn-cems-navy w-100">
+              View Event Details
+            </a>
+          </div>
+        </div>
+      </div>
+    {% else %}
+      <div class="col-12">
+        <div class="cems-card p-5 text-center text-muted">
+          <i class="bi bi-search fs-1 d-block mb-2"></i>
+          No approved events matched your search or filter criteria.
+        </div>
+      </div>
+    {% endfor %}
+  </div>
+</div>
+{% endblock %}

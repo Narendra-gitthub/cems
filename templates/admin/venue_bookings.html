@@ -1,0 +1,56 @@
+{% extends "dashboard_base.html" %}
+{% block title %}Venue Booking Requests — Admin CEMS{% endblock %}
+{% block page_title %}Campus Venue Booking Overview{% endblock %}
+{% block page_subtitle %}Monitor venue booking requests and approvals across the university{% endblock %}
+
+{% block content %}
+<div class="cems-card p-4">
+  <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <div class="btn-group">
+      {% for s in ['all', 'Pending', 'Approved', 'Rejected', 'Cancelled'] %}
+        <a href="{{ url_for('admin.venue_bookings', status=s) }}"
+           class="btn btn-sm {% if status_filter == s %}btn-cems-navy{% else %}btn-outline-secondary{% endif %}">
+          {{ 'All' if s == 'all' else s }}
+        </a>
+      {% endfor %}
+    </div>
+    <input type="text" class="form-control form-control-sm" style="max-width: 240px;" placeholder="Filter requests..." data-table-search="#adminVenueTable">
+  </div>
+
+  <div class="table-responsive">
+    <table id="adminVenueTable" class="table cems-table table-hover mb-0">
+      <thead>
+        <tr>
+          <th>Venue</th>
+          <th>Organizer</th>
+          <th>Purpose</th>
+          <th>Date &amp; Time</th>
+          <th>Attendees</th>
+          <th>Status</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for b in bookings %}
+          <tr>
+            <td class="fw-semibold">{{ b.venue.name }}</td>
+            <td class="small">{{ b.organizer.user.full_name }}</td>
+            <td class="small">{{ b.purpose }}</td>
+            <td class="small">
+              <div>{{ b.booking_date.strftime('%d %b %Y') }}</div>
+              <div class="text-muted">{{ b.start_time.strftime('%I:%M %p') }} - {{ b.end_time.strftime('%I:%M %p') }}</div>
+            </td>
+            <td class="small">{{ b.expected_attendees }} / {{ b.venue.capacity }}</td>
+            <td>
+              <span class="badge {% if b.status == 'Approved' %}bg-success{% elif b.status == 'Pending' %}bg-warning text-dark{% elif b.status == 'Rejected' %}bg-danger{% else %}bg-secondary{% endif %}">
+                {{ b.status }}
+              </span>
+            </td>
+          </tr>
+        {% else %}
+          <tr><td colspan="6" class="text-center text-muted py-4">No venue booking requests found.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}
